@@ -30,4 +30,3 @@ npx.cmd tsc --noEmit
 npm.cmd run build
 npx.cmd prisma validate
 ```
-
