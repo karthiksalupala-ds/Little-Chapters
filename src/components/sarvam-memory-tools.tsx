@@ -50,7 +50,7 @@ export function SarvamMemoryTools({ memoryId, memoryType, transcript }: Props) {
   }
 
   async function generateStory() {
-    const data = await callApi(`/api/ai/story/${memoryId}`);
+    const data = await callApi(`/api/ai/draft/${memoryId}`);
     if (data?.storyId) {
       setStoryId(data.storyId);
       setStoryBody(data.body ?? "");
@@ -93,23 +93,23 @@ export function SarvamMemoryTools({ memoryId, memoryType, transcript }: Props) {
     } finally {
       setLoading("");
     }
+  }
 
-    async function saveTranscript() {
-      setLoading("transcript");
-      setError("");
-      try {
-        const response = await fetch(`/api/ai/transcript/${memoryId}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ transcript: transcriptText }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error ?? "The transcript could not be saved.");
-      } catch (caught) {
-        setError(caught instanceof Error ? caught.message : "The transcript could not be saved.");
-      } finally {
-        setLoading("");
-      }
+  async function saveTranscript() {
+    setLoading("transcript");
+    setError("");
+    try {
+      const response = await fetch(`/api/ai/transcript/${memoryId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript: transcriptText }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "The transcript could not be saved.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The transcript could not be saved.");
+    } finally {
+      setLoading("");
     }
   }
 
@@ -120,7 +120,7 @@ export function SarvamMemoryTools({ memoryId, memoryType, transcript }: Props) {
       <div className="sarvam-action-grid">
         {memoryType === "voice" ? <button type="button" onClick={transcribe} disabled={loading !== ""}><Mic2 aria-hidden="true" size={18} /><span>{loading === `/api/ai/transcribe/${memoryId}` ? "Transcribing..." : "Transcribe voice"}</span><small>Saaras v4</small></button> : null}
         <button type="button" onClick={organise} disabled={loading !== ""}><WandSparkles aria-hidden="true" size={18} /><span>{loading === `/api/ai/organize/${memoryId}` ? "Organising..." : "Suggest title & tags"}</span><small>Sarvam 105B</small></button>
-        <button type="button" onClick={generateStory} disabled={loading !== ""}><WandSparkles aria-hidden="true" size={18} /><span>{loading === `/api/ai/story/${memoryId}` ? "Writing draft..." : "Generate story draft"}</span><small>Sarvam 105B · approval required</small></button>
+        <button type="button" onClick={generateStory} disabled={loading !== ""}><WandSparkles aria-hidden="true" size={18} /><span>{loading === `/api/ai/draft/${memoryId}` ? "Writing draft..." : "Generate story draft"}</span><small>Sarvam 105B · approval required</small></button>
       </div>
       {transcriptText ? <div className="sarvam-result"><strong>Transcript</strong><textarea value={transcriptText} onChange={(event) => setTranscriptText(event.target.value)} aria-label="Editable transcript" /><button className="button button-secondary sarvam-save-transcript" type="button" onClick={saveTranscript} disabled={loading !== ""}>Save transcript</button></div> : null}
       {organisedTitle ? <div className="sarvam-result"><strong>Suggested title</strong><p>{organisedTitle}</p>{organisedTags.length ? <div className="memory-tags">{organisedTags.map((tag) => <small key={tag}>{tag}</small>)}</div> : null}</div> : null}

@@ -5,6 +5,7 @@ import { ArrowLeft, Pencil } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { DeleteMemoryButton } from "@/components/delete-memory-button";
+import { SarvamMemoryTools } from "@/components/sarvam-memory-tools";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -35,6 +36,7 @@ export default async function MemoryDetailPage({ params, searchParams }: { param
           <p className="memory-detail-date">{memory.capturedAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</p>
           {memory.body ? <p className={memory.type === "written" ? "memory-written-content" : "memory-personal-note"}>{memory.body}</p> : null}
           {tags.length ? <div className="memory-tags">{tags.map((tag) => <small key={tag}>{tag}</small>)}</div> : null}
+          <SarvamMemoryTools memoryId={memory.id} memoryType={memory.type} transcript={memory.transcript} />
           <DeleteMemoryButton memoryId={memory.id} />
         </div>
       </article>

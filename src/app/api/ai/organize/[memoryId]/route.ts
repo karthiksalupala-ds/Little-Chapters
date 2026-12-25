@@ -2,7 +2,7 @@ import "server-only";
 
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { sarvamClient, sarvamErrorMessage } from "@/lib/sarvam";
+import { sarvamChatText, sarvamClient, sarvamErrorMessage } from "@/lib/sarvam";
 
 export async function POST(_request: Request, { params }: { params: Promise<{ memoryId: string }> }) {
   const user = await requireUser();
@@ -43,8 +43,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ me
       ],
     });
 
-    const content = response.choices[0]?.message?.content;
-    const text = typeof content === "string" ? content : "";
+    const text = sarvamChatText(response.choices[0]?.message?.content);
     let suggestion: { title?: string; tags?: string[]; category?: string } = {};
     try { suggestion = JSON.parse(text); } catch { suggestion = {}; }
     if (!suggestion.title) return Response.json({ error: "Sarvam 105B did not return a usable suggestion." }, { status: 502 });

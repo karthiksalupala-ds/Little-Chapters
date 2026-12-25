@@ -2,7 +2,7 @@ import "server-only";
 
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { sarvamClient, sarvamErrorMessage } from "@/lib/sarvam";
+import { sarvamChatText, sarvamClient, sarvamErrorMessage } from "@/lib/sarvam";
 
 export async function POST(_request: Request, { params }: { params: Promise<{ memoryId: string }> }) {
   const user = await requireUser();
@@ -36,8 +36,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ me
         },
       ],
     });
-    const content = response.choices[0]?.message?.content;
-    const body = typeof content === "string" ? content.trim() : "";
+    const body = sarvamChatText(response.choices[0]?.message?.content);
     if (!body) return Response.json({ error: "Sarvam 105B did not return a story draft." }, { status: 502 });
 
     const story = await prisma.story.create({
