@@ -3,7 +3,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="public/images/memory-04.jpg">
+  <source media="
+  (prefers-color-scheme: dark)" srcset="public/images/memory-04.jpg">
   <img src="public/images/memory-01.jpg" alt="Little Chapters family memory visual" width="900">
 </picture>
 
@@ -78,7 +79,8 @@ generic cloud storage dashboard.
 | Dashboard memory counts and recent memories | Implemented |
 | Month/year timeline grouping | Implemented |
 | Timeline search and filters | Implemented |
-| Milestones and reminder scheduling | Not implemented |
+| Milestones and custom milestone management | Implemented |
+| Honesty in-app milestone reminders | Implemented |
 | Sarvam AI transcription | Not implemented |
 | Sarvam 105B memory organisation and stories | Not implemented |
 | Bulbul story narration | Not implemented |

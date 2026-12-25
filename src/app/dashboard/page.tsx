@@ -7,6 +7,7 @@ import { AppShell } from "@/components/app-shell";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatAge } from "@/lib/child-profile";
+import { dismissMilestoneReminder } from "@/lib/milestone-actions";
 
 export const instant = false;
 
@@ -31,14 +32,30 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   const selectedChild = children.find((child) => child.id === childId) ?? children[0];
   const dateOfBirth = selectedChild.dateOfBirth.toISOString().slice(0, 10);
-  const [memoryCount, recentMemories] = await Promise.all([
+  const [memoryCount, recentMemories, upcomingMilestones, dismissedKeys] = await Promise.all([
     prisma.memory.count({ where: { childId: selectedChild.id, child: { ownerId: user.id } } }),
     prisma.memory.findMany({
       where: { childId: selectedChild.id, child: { ownerId: user.id } },
       orderBy: { capturedAt: "desc" },
       take: 3,
     }),
+    prisma.milestone.findMany({
+      where: {
+        childId: selectedChild.id,
+        status: "upcoming",
+        child: { ownerId: user.id },
+        OR: [{ scheduledOn: { gte: new Date() } }, { scheduledOn: null }],
+      },
+      orderBy: { scheduledOn: "asc" },
+      take: 3,
+    }),
+    prisma.dismissedAlert.findMany({
+      where: { userId: user.id, key: { startsWith: "milestone:" } },
+      select: { key: true },
+    }),
   ]);
+  const dismissedSet = new Set(dismissedKeys.map((item) => item.key));
+  const visibleMilestones = upcomingMilestones.filter((item) => !dismissedSet.has(`milestone:${item.id}`));
 
   return (
     <AppShell active="home" userName={user.name}>
@@ -69,6 +86,19 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           <Link className="dashboard-view-all" href={`/memories?childId=${selectedChild.id}`}>View full timeline</Link>
         </section>
       )}
+      {visibleMilestones.length ? (
+        <section className="dashboard-milestones" aria-labelledby="dashboard-milestones-title">
+          <div className="dashboard-memories-heading"><div><p>Coming up</p><h2 id="dashboard-milestones-title">Upcoming milestones</h2></div><Link className="button button-secondary" href={`/milestones?childId=${selectedChild.id}`}>View all</Link></div>
+          <div className="dashboard-milestone-grid">
+            {visibleMilestones.map((item) => (
+              <article className="dashboard-milestone-card" key={item.id}>
+                <div><span>{item.category}</span><h3>{item.title}</h3><p>{item.scheduledOn?.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) ?? "Date not set"}</p></div>
+                <div className="dashboard-milestone-actions"><Link href={`/milestones/${item.id}`} aria-label={`View ${item.title}`}>View</Link><form action={dismissMilestoneReminder.bind(null, item.id)}><button type="submit">Dismiss</button></form></div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
       <Link className="dashboard-add-child" href="/onboarding"><Plus aria-hidden="true" size={16} />Add another child</Link>
     </AppShell>
   );

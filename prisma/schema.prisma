@@ -57,6 +57,8 @@ model Memory {
   mediaMime           String?
   transcript          String?
   transcriptLanguage  String?
+  aiStatus            String?
+  aiError             String?
   status              String   @default("approved")
   reviewNote          String?
   createdAt           DateTime @default(now())
@@ -76,9 +78,11 @@ model Milestone {
   childId            String
   title              String
   category           String
+  source             String    @default("custom")
   expectedAgeMonths  Int?
   scheduledOn        DateTime?
   completedOn        DateTime?
+  remindAt           DateTime?
   status             String    @default("upcoming")
   notes              String    @default("")
   createdAt          DateTime  @default(now())
@@ -86,6 +90,8 @@ model Milestone {
 
   child    Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
   memories Memory[]
+
+  @@index([childId, status, scheduledOn])
 }
 
 model FamilyMembership {
@@ -128,6 +134,10 @@ model Story {
   languageCode  String   @default("en-IN")
   translatedBody String?
   audioPath     String?
+  draftStatus   String    @default("draft")
+  providerModel String?
+  narrationStatus String?
+  approvedAt    DateTime?
   consentGiven  Boolean  @default(false)
   createdAt     DateTime @default(now())
 
