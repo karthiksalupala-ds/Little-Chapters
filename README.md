@@ -3,7 +3,6 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="public/images/memory-04.jpg">
   <img src="public/images/memory-01.jpg" alt="Little Chapters family memory visual" width="900">
 </picture>
 
