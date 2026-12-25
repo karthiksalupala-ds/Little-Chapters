@@ -1,0 +1,37 @@
+import type { ReactNode } from "react";
+
+import Link from "next/link";
+import { BookOpen, House, LogOut, Sparkles } from "lucide-react";
+
+import { logoutAction } from "@/app/(auth)/actions";
+import { Brand } from "@/components/brand";
+
+type AppShellProps = {
+  active: "home" | "begin";
+  children: ReactNode;
+  userName: string;
+};
+
+export function AppShell({ active, children, userName }: AppShellProps) {
+  return (
+    <div className="app-shell">
+      <aside className="app-sidebar">
+        <Brand />
+        <p className="nav-section-label">Your family</p>
+        <nav aria-label="Primary navigation" className="nav-links">
+          <Link className={`nav-link${active === "home" ? " nav-link-active" : ""}`} href="/dashboard"><House size={18} />Home</Link>
+          <span className="nav-muted"><BookOpen size={18} />Timeline soon</span>
+          <span className="nav-muted"><Sparkles size={18} />Stories soon</span>
+        </nav>
+        <div className="sidebar-note"><strong>Private by default</strong>Only you can begin and manage your family&apos;s story.</div>
+      </aside>
+      <div className="app-main">
+        <header className="app-topbar">
+          <span className="child-context"><span className="child-context-dot" />Your family space</span>
+          <div className="topbar-actions"><span className="account-name">{userName}</span><form action={logoutAction}><button className="logout-button" type="submit"><LogOut aria-hidden="true" size={16} /> <span className="sr-only">Log out</span></button></form></div>
+        </header>
+        <main className="app-content">{children}</main>
+      </div>
+    </div>
+  );
+}

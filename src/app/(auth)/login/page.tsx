@@ -1,27 +1,19 @@
 import Link from "next/link";
 
 import { loginAction } from "@/app/(auth)/actions";
+import { Brand } from "@/components/brand";
 
-type LoginPageProps = {
-  searchParams: Promise<{ error?: string }>;
-};
+export const instant = false;
+
+type LoginPageProps = { searchParams: Promise<{ error?: string }> };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { error } = await searchParams;
 
   return (
-    <main>
-      <h1>Welcome back</h1>
-      <p>Pick up where your family&apos;s story left off.</p>
-      {error ? <p role="alert">{error}</p> : null}
-      <form action={loginAction}>
-        <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" autoComplete="email" required />
-        <label htmlFor="password">Password</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required />
-        <button type="submit">Log in</button>
-      </form>
-      <p>New here? <Link href="/register">Create an account</Link></p>
-    </main>
+    <div className="auth-page">
+      <aside className="auth-aside"><Brand inverted /><p className="auth-quote">“Welcome back to the story your family is writing.”<small>Your memories are waiting, privately and safely.</small></p></aside>
+      <main className="auth-main"><section className="auth-panel"><p className="eyebrow">Welcome back</p><h1 className="display auth-title">Pick up the story.</h1><p className="auth-copy">Sign in to return to your family&apos;s little chapters.</p>{error ? <p className="form-alert" role="alert">{error}</p> : null}<form action={loginAction} className="form-stack"><div className="field"><label className="field-label" htmlFor="email">Email</label><input autoComplete="email" className="field-input" id="email" name="email" type="email" required /></div><div className="field"><label className="field-label" htmlFor="password">Password</label><input autoComplete="current-password" className="field-input" id="password" name="password" type="password" required /></div><button className="button button-primary" type="submit">Log in</button></form><p className="form-footnote">New here? <Link href="/register">Create an account</Link></p></section></main>
+    </div>
   );
 }
