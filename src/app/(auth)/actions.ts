@@ -49,7 +49,8 @@ export async function loginAction(formData: FormData) {
   }
 
   await createSession(user.id);
-  redirect("/dashboard");
+  const childCount = await prisma.child.count({ where: { ownerId: user.id } });
+  redirect(childCount === 0 ? "/onboarding" : "/dashboard");
 }
 
 export async function logoutAction() {
