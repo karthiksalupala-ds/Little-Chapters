@@ -1,69 +1,55 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- editorial images are intentional visual material in this product introduction. */
 
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { BookOpen, Captions, ChevronRight, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
-import { useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { ArrowRight, Captions, Pause, Play, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
 
-const captions = [
-  "Childhood is made of little moments.",
-  "First smiles. Tiny footsteps. Ordinary days that become unforgettable.",
-  "Little Chapters gives every memory a place to belong.",
-  "Every little moment deserves a forever story.",
+const scenes = [
+  { eyebrow: "Little Chapters", title: <>Childhood,<br /><em>held in motion.</em></>, copy: "A private, living home for the moments that disappear too quickly.", chapter: "01 / Capture", mainImage: "https://images.unsplash.com/photo-1758598737882-4d6d61886bde?auto=format&fit=crop&fm=jpg&q=85&w=1200", sideImage: "https://images.unsplash.com/photo-1763013259109-098bf7856e08?auto=format&fit=crop&fm=jpg&q=85&w=1200", mainAlt: "A parent and child drawing together", sideAlt: "A toddler taking first steps", caption: "colour outside the lines", date: "APR 07", sideCaption: "first steps", voiceTitle: "Voice note", voiceTime: "00:18", voiceQuote: "Look what I made!", timelineLabel: "TODAY", timelineTitle: "First picture for the fridge", timelineCopy: "Saved to Maya's timeline", story: <>A new world,<br />drawn in crayon.</> },
+  { eyebrow: "Your family timeline", title: <>Every little thing<br /><em>finds its place.</em></>, copy: "Photos, voice notes, and milestones become one gentle story — in the order life happened.", chapter: "02 / Remember", mainImage: "https://images.unsplash.com/photo-1723750592050-e973050b6ee1?auto=format&fit=crop&fm=jpg&q=85&w=1200", sideImage: "https://images.unsplash.com/photo-1758598737955-7c8a9556706a?auto=format&fit=crop&fm=jpg&q=85&w=1200", mainAlt: "A child running happily through a field", sideAlt: "A parent and child playing together", caption: "race you to the gate", date: "MAY 23", sideCaption: "Saturday play", voiceTitle: "Outdoor laugh", voiceTime: "00:11", voiceQuote: "Again, again!", timelineLabel: "MAY 23", timelineTitle: "The longest summer evening", timelineCopy: "Added to the family timeline", story: <>A small day,<br />full of running.</> },
+  { eyebrow: "A story that grows", title: <>Not just stored.<br /><em>Kept close.</em></>, copy: "Let Little Chapters turn the memories you save into stories your family can return to.", chapter: "03 / Keep", mainImage: "https://images.unsplash.com/photo-1779199731329-0fa2938faf08?auto=format&fit=crop&fm=jpg&q=85&w=1200", sideImage: "https://images.unsplash.com/photo-1758598737882-4d6d61886bde?auto=format&fit=crop&fm=jpg&q=85&w=1200", mainAlt: "Children running in sunlight", sideAlt: "A parent and child drawing together", caption: "the kind of afternoon you replay", date: "AUG 12", sideCaption: "a quiet morning", voiceTitle: "Birthday wish", voiceTime: "00:09", voiceQuote: "Make a wish!", timelineLabel: "AUG 12", timelineTitle: "A day worth retelling", timelineCopy: "Ready for a birthday story", story: <>One ordinary afternoon,<br />beautifully remembered.</> },
 ];
 
 export function LivingMemoryBook() {
   const reducedMotion = useReducedMotion();
-  const [started, setStarted] = useState(false);
   const [scene, setScene] = useState(0);
+  const [playing, setPlaying] = useState(true);
   const [captionsOpen, setCaptionsOpen] = useState(false);
-  const [soundNotice, setSoundNotice] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const active = scenes[scene];
 
-  const begin = () => {
-    setStarted(true);
-    setScene(0);
-  };
-  const nextScene = () => setScene((value) => Math.min(value + 1, captions.length - 1));
-  const skip = () => setScene(captions.length - 1);
-  const replay = () => {
-    setStarted(false);
-    setScene(0);
-    window.setTimeout(begin, 120);
-  };
+  useEffect(() => {
+    if (!playing || reducedMotion) return;
+    const timer = window.setInterval(() => setScene((current) => (current + 1) % scenes.length), 5200);
+    return () => window.clearInterval(timer);
+  }, [playing, reducedMotion]);
 
-  return (
-    <main className={`memory-film${started ? " memory-film-started" : ""}`}>
-      <header className="film-header">
-        <Link className="brand film-brand" href="/"><span aria-hidden="true" className="brand-mark">l</span><span>Little Chapters</span></Link>
-        <div className="film-controls">
-          {started ? <button className="film-icon-button" onClick={replay} type="button"><RotateCcw aria-hidden="true" size={17} /><span>Replay</span></button> : null}
-          <button aria-expanded={captionsOpen} className="film-icon-button" onClick={() => setCaptionsOpen((value) => !value)} type="button"><Captions aria-hidden="true" size={18} /><span>Captions</span></button>
-          <button aria-describedby="sound-status" className="film-icon-button" onClick={() => setSoundNotice(true)} type="button"><VolumeX aria-hidden="true" size={18} /><span>Sound</span></button>
-        </div>
-      </header>
+  function handlePointerMove(event: React.PointerEvent<HTMLElement>) {
+    if (reducedMotion) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    setTilt({ x: ((event.clientY - box.top) / box.height - 0.5) * -7, y: ((event.clientX - box.left) / box.width - 0.5) * 10 });
+  }
 
-      <AnimatePresence>
-        {captionsOpen ? <motion.aside animate={{ opacity: 1, y: 0 }} className="captions-panel" exit={{ opacity: 0, y: -8 }} initial={{ opacity: 0, y: -8 }}><div><p className="eyebrow">Accessible transcript</p><ol>{captions.map((caption, index) => <li key={caption}>{index + 1}. {caption}</li>)}</ol></div><button aria-label="Close captions" className="film-close" onClick={() => setCaptionsOpen(false)} type="button"><X size={18} /></button></motion.aside> : null}
-      </AnimatePresence>
-
-      <section className="film-stage" aria-label="The Living Memory Book introduction">
-        <div className="film-light film-light-one" /><div className="film-light film-light-two" />
-        <motion.div animate={started ? { opacity: 1, y: 0 } : { opacity: 1, y: 12 }} className="film-intro" initial={false}>
-          {!started ? <><p className="eyebrow">An introduction to Little Chapters</p><h1 className="display">The Living<br /><em>Memory Book.</em></h1><p>A quiet film about the days a family never wants to lose.</p><button className="button button-primary film-begin" onClick={begin} type="button"><BookOpen aria-hidden="true" size={17} />Begin the story</button><span className="film-a11y">Sound is optional. Captions are available.</span></> : null}
-        </motion.div>
-
-        <motion.div animate={started ? { opacity: 1, rotateX: reducedMotion ? 0 : -5, scale: 1 } : { opacity: 0.35, rotateX: 0, scale: 0.92 }} className={`memory-book memory-book-scene-${scene}`} initial={false} transition={{ duration: reducedMotion ? 0.1 : 0.8, ease: [0.22, 1, 0.36, 1] }}>
-          <div className="book-spine" /><div className="book-cover"><span>Little Chapters</span></div>
-          <div className="book-pages">
-            <motion.div animate={started && scene > 0 ? { rotateY: -162 } : { rotateY: 0 }} className="book-page book-page-left" transition={{ duration: reducedMotion ? 0.1 : 1.1, ease: [0.25, 0.8, 0.3, 1] }}><div className="paper-grain" /><p className="page-date">THE BEGINNING</p><p className="page-script">A little life,<br />beautifully unfolding.</p><span className="page-number">01</span></motion.div>
-            <motion.div animate={started ? { rotateY: 0, x: 0 } : { rotateY: -8, x: -10 }} className="book-page book-page-right" transition={{ duration: reducedMotion ? 0.1 : 0.7 }}><div className="paper-grain" /><div className="memory-photo-frame memory-photo-one"><span>first light</span></div><div className="memory-photo-frame memory-photo-two"><span>small steps</span></div><p className="page-note">Keep the firsts.<br />Keep the in-betweens.</p><span className="page-number">02</span></motion.div>
-          </div>
-        </motion.div>
-
-        {started ? <motion.div animate={{ opacity: 1, y: 0 }} className="film-narrative" initial={{ opacity: 0, y: 16 }} transition={{ delay: reducedMotion ? 0 : 0.45 }}><p className="eyebrow">Chapter {String(scene + 1).padStart(2, "0")}</p><p className="film-line">{captions[scene]}</p>{scene < captions.length - 1 ? <button className="film-next" onClick={nextScene} type="button">Continue <ChevronRight aria-hidden="true" size={17} /></button> : <div className="film-final-actions"><Link className="button button-primary" href="/register">Begin your family&apos;s story</Link><Link className="button button-secondary" href="/">Explore quietly</Link></div>}<button className="film-skip" onClick={skip} type="button">Skip introduction</button></motion.div> : null}
-      </section>
-
-      <AnimatePresence>{soundNotice ? <motion.div animate={{ opacity: 1, y: 0 }} className="sound-notice" exit={{ opacity: 0, y: 10 }} initial={{ opacity: 0, y: 10 }} role="status"><Volume2 aria-hidden="true" size={18} /><span id="sound-status">Narration and sound design will be available after a real audio master is approved. This introduction plays silently by design.</span><button aria-label="Dismiss sound notice" onClick={() => setSoundNotice(false)} type="button"><X size={16} /></button></motion.div> : null}</AnimatePresence>
-    </main>
-  );
+  return <main className={`memory-film memory-film-v2 scene-${scene}`}>
+    <header className="cinema-header">
+      <Link aria-label="Little Chapters home" className="brand cinema-brand" href="/"><span aria-hidden="true" className="brand-mark">l</span><span>Little Chapters</span></Link>
+      <nav aria-label="Account navigation" className="cinema-nav"><Link href="/login">Log in</Link><Link className="cinema-primary" href="/register">Begin your story <ArrowRight aria-hidden="true" size={15} /></Link></nav>
+    </header>
+    <section className="cinema-stage" onPointerLeave={() => setTilt({ x: 0, y: 0 })} onPointerMove={handlePointerMove}>
+      <div aria-hidden="true" className="cinema-noise" /><div aria-hidden="true" className="cinema-glow cinema-glow-one" /><div aria-hidden="true" className="cinema-glow cinema-glow-two" />
+      <div className="cinema-copy"><motion.p animate={{ opacity: 1, y: 0 }} className="eyebrow" initial={{ opacity: 0, y: 10 }} key={active.eyebrow}>{active.eyebrow}</motion.p><motion.h1 animate={{ opacity: 1, y: 0 }} className="display" initial={{ opacity: 0, y: 16 }} key={active.chapter}>{active.title}</motion.h1><motion.p animate={{ opacity: 1, y: 0 }} className="cinema-description" initial={{ opacity: 0, y: 10 }} key={active.copy}>{active.copy}</motion.p><div className="cinema-actions"><Link className="cinema-primary cinema-large" href="/register">Start preserving <ArrowRight aria-hidden="true" size={17} /></Link><button className="cinema-quiet" onClick={() => setPlaying((value) => !value)} type="button">{playing ? <Pause aria-hidden="true" size={15} /> : <Play aria-hidden="true" size={15} />}{playing ? "Pause film" : "Play film"}</button></div></div>
+      <motion.div animate={{ rotateX: reducedMotion ? 0 : tilt.x, rotateY: reducedMotion ? 0 : tilt.y, x: scene === 1 ? -18 : 0 }} className="memory-universe" initial={false} transition={{ type: "spring", stiffness: 85, damping: 17 }}>
+        <div className="universe-shadow" /><motion.div animate={{ rotateZ: scene === 2 ? -3 : 2, y: scene === 1 ? -12 : 0 }} className="memory-frame memory-frame-main" transition={{ type: "spring", stiffness: 80, damping: 16 }}><img alt={active.mainAlt} src={active.mainImage} /><div className="frame-vignette" /><span className="frame-caption">{active.caption}</span><span className="frame-date">{active.date}</span></motion.div>
+        <motion.div animate={{ rotateZ: scene === 1 ? 6 : -5, x: scene === 2 ? 22 : 0 }} className="memory-frame memory-frame-small" transition={{ type: "spring", stiffness: 80, damping: 16 }}><img alt={active.sideAlt} src={active.sideImage} /><span>{active.sideCaption}</span></motion.div>
+        <motion.div animate={{ opacity: scene === 0 ? 1 : .6, x: scene === 1 ? -24 : 0, y: scene === 2 ? 18 : 0 }} className="memory-chip memory-chip-voice"><div className="chip-top"><span className="chip-pulse" />{active.voiceTitle} <b>{active.voiceTime}</b></div><div className="waveform"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div><small>&ldquo;{active.voiceQuote}&rdquo;</small></motion.div>
+        <motion.div animate={{ opacity: scene === 1 ? 1 : .76, x: scene === 2 ? 20 : 0, y: scene === 0 ? -12 : 0 }} className="memory-chip memory-chip-timeline"><span className="chip-eyebrow">{active.timelineLabel}</span><strong>{active.timelineTitle}</strong><p>{active.timelineCopy}</p><div className="timeline-line"><i /><i /><i /></div></motion.div>
+        <motion.div animate={{ opacity: scene === 2 ? 1 : .64, rotateZ: scene === 2 ? 0 : 4 }} className="memory-chip memory-chip-story"><Sparkles aria-hidden="true" size={15} /><p>{active.story}</p><span>Made from your memories</span></motion.div>
+      </motion.div>
+      <div className="cinema-progress" aria-label={`Scene ${scene + 1} of ${scenes.length}`}><span>{active.chapter}</span><div className="progress-dots">{scenes.map((item, index) => <button aria-label={`Show ${item.chapter}`} className={index === scene ? "active" : ""} key={item.chapter} onClick={() => setScene(index)} type="button" />)}</div></div>
+      <button aria-expanded={captionsOpen} className="cinema-transcript-toggle" onClick={() => setCaptionsOpen((value) => !value)} type="button"><Captions aria-hidden="true" size={16} /> Captions</button>
+      {captionsOpen ? <aside className="cinema-transcript"><strong>Introduction transcript</strong><p>Childhood is made of little moments. Little Chapters gives photos, voice notes, and milestones a private place to become a family story.</p></aside> : null}
+    </section>
+  </main>;
 }
