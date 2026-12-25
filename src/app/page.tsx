@@ -24,6 +24,7 @@ export default function Home() {
               <Link className="button button-primary" href="/register">Create your family home <ArrowRight size={16} /></Link>
               <Link className="button button-secondary" href="/login">I&apos;m coming back</Link>
             </div>
+            <Link className="landing-film-link" href="/living-memory-book">Experience the Living Memory Book <ArrowRight size={14} /></Link>
             <p className="landing-trust">Private by default · Made for growing families</p>
           </div>
           <div aria-hidden="true" className="memory-composition">
