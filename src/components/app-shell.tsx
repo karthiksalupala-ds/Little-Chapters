@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 
 import Link from "next/link";
-import { BookOpen, House, LogOut, Sparkles, Users } from "lucide-react";
+import { House, Image as ImageIcon, LogOut, Sparkles, Users } from "lucide-react";
 
 import { logoutAction } from "@/app/(auth)/actions";
 import { Brand } from "@/components/brand";
 
 type AppShellProps = {
-  active: "home" | "begin" | "profiles";
+  active: "home" | "begin" | "profiles" | "memories";
   children: ReactNode;
   userName: string;
 };
@@ -21,7 +21,7 @@ export function AppShell({ active, children, userName }: AppShellProps) {
         <nav aria-label="Primary navigation" className="nav-links">
           <Link className={`nav-link${active === "home" ? " nav-link-active" : ""}`} href="/dashboard"><House size={18} />Home</Link>
           <Link className={`nav-link${active === "profiles" ? " nav-link-active" : ""}`} href="/children"><Users size={18} />Profiles</Link>
-          <span className="nav-muted"><BookOpen size={18} />Timeline soon</span>
+          <Link className={`nav-link${active === "memories" ? " nav-link-active" : ""}`} href="/memories"><ImageIcon size={18} />Memories</Link>
           <span className="nav-muted"><Sparkles size={18} />Stories soon</span>
         </nav>
         <div className="sidebar-note"><strong>Private by default</strong>Only you can begin and manage your family&apos;s story.</div>

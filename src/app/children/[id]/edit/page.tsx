@@ -29,6 +29,7 @@ export default async function EditChildProfilePage({ params, searchParams }: Edi
           action={updateAction}
           error={error}
           submitLabel="Save changes"
+          childId={child.id}
           values={{
             name: child.name,
             dateOfBirth: child.dateOfBirth.toISOString().slice(0, 10),

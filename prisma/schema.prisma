@@ -65,6 +65,10 @@ model Memory {
   child     Child      @relation(fields: [childId], references: [id], onDelete: Cascade)
   createdBy User       @relation(fields: [createdById], references: [id], onDelete: Cascade)
   milestone Milestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+
+  @@index([childId, capturedAt])
+  @@index([childId, type, capturedAt])
+  @@index([milestoneId])
 }
 
 model Milestone {

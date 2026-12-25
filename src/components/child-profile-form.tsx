@@ -4,10 +4,11 @@ type ChildProfileFormProps = {
   action: (formData: FormData) => void | Promise<void>;
   error?: string;
   submitLabel: string;
+  childId?: string;
   values?: { name: string; dateOfBirth: string; notes: string; photoPath?: string | null };
 };
 
-export function ChildProfileForm({ action, error, submitLabel, values }: ChildProfileFormProps) {
+export function ChildProfileForm({ action, error, submitLabel, childId, values }: ChildProfileFormProps) {
   const dateValue = values?.dateOfBirth
     ? values.dateOfBirth
     : "";
@@ -16,7 +17,7 @@ export function ChildProfileForm({ action, error, submitLabel, values }: ChildPr
     <form action={action} className="profile-form">
       {error ? <p className="form-alert" role="alert">{error}</p> : null}
       <div className="profile-photo-field">
-        {values?.photoPath ? <Image className="profile-photo-preview" src={values.photoPath} alt="" width={76} height={76} /> : <div className="profile-photo-placeholder" aria-hidden="true">LC</div>}
+        {values?.photoPath && childId ? <Image className="profile-photo-preview" src={`/api/child-photo/${childId}`} alt="" width={76} height={76} unoptimized /> : <div className="profile-photo-placeholder" aria-hidden="true">LC</div>}
         <div>
           <label className="field-label" htmlFor="photo">Profile photo <span>(optional)</span></label>
           <input className="profile-file-input" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" />

@@ -41,6 +41,9 @@ yarn-error.log*
 # local child profile uploads
 /public/uploads/
 
+# private memory media
+/storage/
+
 # vercel
 .vercel
 

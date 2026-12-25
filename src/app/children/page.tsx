@@ -25,7 +25,7 @@ export default async function ChildProfilesPage() {
         <div className="profile-grid">
           {children.map((child) => (
             <Link className="profile-card" href={`/children/${child.id}`} key={child.id}>
-              <div className="profile-card-avatar">{child.photoPath ? <Image src={child.photoPath} alt="" width={68} height={68} /> : <UserRound aria-hidden="true" size={28} />}</div>
+              <div className="profile-card-avatar">{child.photoPath ? <Image src={`/api/child-photo/${child.id}`} alt="" width={68} height={68} unoptimized /> : <UserRound aria-hidden="true" size={28} />}</div>
               <div><h2>{child.name}</h2><p>{formatAge(child.dateOfBirth)}</p>{child.notes ? <span>{child.notes}</span> : null}</div>
             </Link>
           ))}

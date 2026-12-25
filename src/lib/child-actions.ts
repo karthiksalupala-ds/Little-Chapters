@@ -32,18 +32,18 @@ async function saveProfilePhoto(file: File | null) {
   const extension = photoExtension(file);
   if (!extension) throw new Error("Profile photo must be a JPG, PNG or WebP image.");
 
-  const uploadDirectory = path.join(process.cwd(), "public", "uploads", "children");
+  const uploadDirectory = path.join(process.cwd(), "storage", "children");
   await mkdir(uploadDirectory, { recursive: true });
 
   const filename = `${randomUUID()}.${extension}`;
   await writeFile(path.join(uploadDirectory, filename), Buffer.from(await file.arrayBuffer()));
-  return `/uploads/children/${filename}`;
+  return filename;
 }
 
 async function deleteProfilePhoto(photoPath: string | null) {
-  if (!photoPath?.startsWith("/uploads/children/")) return;
+  if (!photoPath) return;
   const filename = path.basename(photoPath);
-  await unlink(path.join(process.cwd(), "public", "uploads", "children", filename)).catch(() => undefined);
+  await unlink(path.join(process.cwd(), "storage", "children", filename)).catch(() => undefined);
 }
 
 export async function createChildProfile(formData: FormData) {
