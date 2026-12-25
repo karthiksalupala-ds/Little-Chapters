@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  ownedChildren     Child[]            @relation("ChildOwner")
+  memories          Memory[]
+  memberships       FamilyMembership[]
+  invitesSent       FamilyInvite[]     @relation("InviteSender")
+  assistantThreads  AssistantMessage[]
+  dismissedAlerts   DismissedAlert[]
+  stories           Story[]
+}
+
+model Child {
+  id          String   @id @default(cuid())
+  ownerId     String
+  name        String
+  dateOfBirth DateTime
+  photoPath   String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner        User                @relation("ChildOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  memories     Memory[]
+  milestones   Milestone[]
+  memberships  FamilyMembership[]
+  invites      FamilyInvite[]
+  stories      Story[]
+  alerts       DismissedAlert[]
+}
+
+model Memory {
+  id                  String   @id @default(cuid())
+  childId             String
+  createdById         String
+  type                String
+  title               String
+  body                String   @default("")
+  capturedAt          DateTime
+  tags                String   @default("[]")
+  category            String   @default("everyday")
+  milestoneId         String?
+  mediaPath           String?
+  mediaMime           String?
+  transcript          String?
+  transcriptLanguage  String?
+  status              String   @default("approved")
+  reviewNote          String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  child     Child      @relation(fields: [childId], references: [id], onDelete: Cascade)
+  createdBy User       @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  milestone Milestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+}
+
+model Milestone {
+  id                 String    @id @default(cuid())
+  childId            String
+  title              String
+  category           String
+  expectedAgeMonths  Int?
+  scheduledOn        DateTime?
+  completedOn        DateTime?
+  status             String    @default("upcoming")
+  notes              String    @default("")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  child    Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  memories Memory[]
+}
+
+model FamilyMembership {
+  id        String   @id @default(cuid())
+  childId   String
+  userId    String
+  role      String
+  createdAt DateTime @default(now())
+
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, userId])
+}
+
+model FamilyInvite {
+  id        String    @id @default(cuid())
+  childId   String
+  email     String
+  role      String
+  code      String    @unique
+  createdById String
+  expiresAt DateTime
+  acceptedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  child     Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+  createdBy User  @relation("InviteSender", fields: [createdById], references: [id], onDelete: Cascade)
+}
+
+model Story {
+  id            String   @id @default(cuid())
+  childId       String
+  createdById   String
+  title         String
+  ageLabel      String
+  body          String
+  captions      String   @default("[]")
+  memoryIds     String   @default("[]")
+  languageCode  String   @default("en-IN")
+  translatedBody String?
+  audioPath     String?
+  consentGiven  Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  child     Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+  createdBy User  @relation(fields: [createdById], references: [id], onDelete: Cascade)
+}
+
+model AssistantMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  childId   String?
+  role      String
+  content   String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DismissedAlert {
+  id        String   @id @default(cuid())
+  userId    String
+  childId   String?
+  key       String
+  createdAt DateTime @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  child Child? @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+}
