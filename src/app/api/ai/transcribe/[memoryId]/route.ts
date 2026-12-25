@@ -46,7 +46,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ me
         userId: user.id,
         childId: memory.childId,
         role: "system",
-        content: `Saaras v4 transcripted memory ${memory.id}.`,
+        content: `Saaras v4 transcribed memory ${memory.id}.`,
       },
     });
 

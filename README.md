@@ -3,8 +3,11 @@
 <div align="center">
 
 <picture>
+<<<<<<< HEAD
   <source media="
   (prefers-color-scheme: dark)" srcset="public/images/memory-04.jpg">
+=======
+>>>>>>> 32c79098bb3a83cac5afcb13901e539d305cdbd3
   <img src="public/images/memory-01.jpg" alt="Little Chapters family memory visual" width="900">
 </picture>
 
