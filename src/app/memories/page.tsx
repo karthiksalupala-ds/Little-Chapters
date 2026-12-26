@@ -3,6 +3,7 @@ import Link from "next/link";
 import { FileText, Image as ImageIcon, Mic2, Play, Plus } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
+import { VoiceSearchInput } from "@/components/voice-search-input";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -110,7 +111,7 @@ export default async function MemoriesPage({ searchParams }: MemoriesPageProps) 
       <header className="profiles-heading"><div><p className="eyebrow">Family memories</p><h1 className="display">{selectedChild.name}&apos;s little moments.</h1><p className="memory-gallery-intro">A photo-first collection of the moments you&apos;ve saved together.</p></div><Link className="button button-primary" href={`/memories/new?childId=${selectedChild.id}`}><Plus aria-hidden="true" size={17} />Add memory</Link></header>
       <form className="timeline-filters" action="/memories" method="get">
         {children.length === 1 ? <input type="hidden" name="childId" value={selectedChild.id} /> : null}
-        <div className="timeline-search"><label htmlFor="q">Search</label><input id="q" name="q" type="search" defaultValue={q ?? ""} placeholder="Search memories" /></div>
+        <div className="timeline-search"><label htmlFor="q">Search</label><VoiceSearchInput defaultValue={q ?? ""} /></div>
         {children.length > 1 ? (
           <div className="timeline-filter-field"><label htmlFor="childId">Child</label><select id="childId" name="childId" defaultValue={selectedChild.id}>{children.map((child) => <option key={child.id} value={child.id}>{child.name}</option>)}</select></div>
         ) : null}

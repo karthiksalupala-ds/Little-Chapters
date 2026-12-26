@@ -29,6 +29,7 @@ type AiAssistedFieldProps = {
   autoComplete?: string;
   ariaLabel?: string;
   aiAssist?: boolean;
+  voiceInput?: boolean;
   multiline: boolean;
 };
 
@@ -59,7 +60,7 @@ export function AiAssistedInput({ ...props }: AiAssistedTextareaProps) {
 }
 
 export function VoiceDictatedInput({ ...props }: AiAssistedTextareaProps) {
-  return <AiAssistedField {...props} aiAssist={false} multiline={false} />;
+  return <AiAssistedField {...props} aiAssist={false} voiceInput multiline={false} />;
 }
 
 function AiAssistedField({
@@ -82,6 +83,7 @@ function AiAssistedField({
   autoComplete,
   ariaLabel,
   aiAssist = true,
+  voiceInput = false,
   multiline,
 }: AiAssistedFieldProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -154,7 +156,10 @@ function AiAssistedField({
     const insertion = `${separatorBefore}${transcript}${separatorAfter}`;
     element.setRangeText(insertion, start, end, "end");
     onValueChange?.(element.value);
-    requestAnimationFrame(() => element.setSelectionRange(element.selectionStart, element.selectionStart));
+    requestAnimationFrame(() => {
+      element.focus();
+      element.setSelectionRange(element.selectionStart, element.selectionStart);
+    });
   }
 
   function handleChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
@@ -163,50 +168,60 @@ function AiAssistedField({
 
   return (
     <div className="ai-assisted-field">
-      {multiline ? (
-        <textarea
-          ref={textareaRef}
-          className={className}
-          id={id}
-          name={name}
-          maxLength={maxLength}
-          minLength={minLength}
-          required={required}
-          defaultValue={value === undefined ? defaultValue : undefined}
-          value={value}
-          onChange={handleChange}
-          placeholder={placeholder}
-          rows={rows}
-          autoComplete={autoComplete}
-          aria-label={ariaLabel}
-          disabled={disabled}
-        />
-      ) : (
-        <input
-          ref={inputRef}
-          className={className}
-          id={id}
-          name={name}
-          type="text"
-          maxLength={maxLength}
-          minLength={minLength}
-          required={required}
-          defaultValue={value === undefined ? defaultValue : undefined}
-          value={value}
-          onChange={handleChange}
-          placeholder={placeholder}
-          autoComplete={autoComplete}
-          aria-label={ariaLabel}
-          disabled={disabled}
-        />
-      )}
+      <div className={`ai-assisted-control${voiceInput ? " ai-assisted-control-voice" : ""}`}>
+        {multiline ? (
+          <textarea
+            ref={textareaRef}
+            className={className}
+            id={id}
+            name={name}
+            maxLength={maxLength}
+            minLength={minLength}
+            required={required}
+            defaultValue={value === undefined ? defaultValue : undefined}
+            value={value}
+            onChange={handleChange}
+            placeholder={placeholder}
+            rows={rows}
+            autoComplete={autoComplete}
+            aria-label={ariaLabel}
+            disabled={disabled}
+          />
+        ) : (
+          <input
+            ref={inputRef}
+            className={className}
+            id={id}
+            name={name}
+            type="text"
+            maxLength={maxLength}
+            minLength={minLength}
+            required={required}
+            defaultValue={value === undefined ? defaultValue : undefined}
+            value={value}
+            onChange={handleChange}
+            placeholder={placeholder}
+            autoComplete={autoComplete}
+            aria-label={ariaLabel}
+            disabled={disabled}
+          />
+        )}
+        {voiceInput ? (
+          <VoiceDictationButton
+            ariaLabel="Speak into this field"
+            className="voice-dictation-button voice-dictation-field"
+            iconOnly
+            onTranscript={applyTranscript}
+            disabled={disabled}
+          />
+        ) : null}
+      </div>
       <div className="memory-ai-helper">
         {aiAssist ? (
           <button className="memory-ai-button" type="button" disabled={loading || disabled} onClick={() => void requestSuggestion()}>
             <Sparkles aria-hidden="true" size={16} />{loading ? "Finding the words..." : helperLabel}
           </button>
         ) : null}
-        <VoiceDictationButton onTranscript={applyTranscript} disabled={disabled} />
         <span>{aiAssist ? "Sent to Sarvam AI · nothing changes until you choose" : "Voice transcription is sent to Sarvam AI."}</span>
       </div>
       {error ? <p className="memory-ai-error" role="alert">{error}</p> : null}

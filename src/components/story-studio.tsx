@@ -146,7 +146,7 @@ export function StoryStudio({ childId, childName, memories }: StoryStudioProps) 
             })}
           </div>
           <label className="story-direction-label" htmlFor="story-direction">A little direction <span>Optional</span></label>
-          <AiAssistedTextarea context="story" field="direction" id="story-direction" name="direction" className="story-direction" value={direction} onValueChange={setDirection} maxLength={240} rows={3} placeholder="A theme, tone or detail to emphasize" />
+          <AiAssistedTextarea context="story" field="direction" voiceInput id="story-direction" name="direction" className="story-direction" value={direction} onValueChange={setDirection} maxLength={240} rows={3} placeholder="A theme, tone or detail to emphasize" />
           <p className="story-review-reminder">AI drafts can get details wrong. You will be able to edit and approve the story before any narration is made.</p>
           {error ? <p className="form-alert" role="alert">{error}</p> : null}
           <button className="button button-primary story-create-button" type="submit" disabled={loading || selectedIds.length === 0}>

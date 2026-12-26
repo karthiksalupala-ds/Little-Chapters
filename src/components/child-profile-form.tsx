@@ -38,7 +38,7 @@ export function ChildProfileForm({ action, error, submitLabel, childId, values }
       </div>
       <div className="field">
         <label className="field-label" htmlFor="notes">A short description <span>(optional)</span></label>
-        <AiAssistedTextarea context="profile" className="field-input profile-textarea" id="notes" name="notes" maxLength={500} defaultValue={values?.notes ?? ""} placeholder="A few words about their personality, interests or this chapter..." />
+        <AiAssistedTextarea context="profile" voiceInput className="field-input profile-textarea" id="notes" name="notes" maxLength={500} defaultValue={values?.notes ?? ""} placeholder="A few words about their personality, interests or this chapter..." />
       </div>
       <button className="button button-primary profile-submit" type="submit">{submitLabel}</button>
     </form>

@@ -279,6 +279,7 @@ export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormP
         <label className="field-label" htmlFor="body">{type === "written" ? "Your story" : "Personal note"} <span>(optional)</span></label>
         <AiAssistedTextarea
           context="memory"
+          voiceInput
           id="body"
           name="body"
           className={`field-input memory-textarea${type === "written" ? " memory-story-editor" : ""}`}

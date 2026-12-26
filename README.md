@@ -83,7 +83,7 @@ network or a generic photo-management dashboard.
 - In-app milestone reminder states
 - Real dashboard counts and recent memories
 - Sarvam-powered writing suggestions across memory, profile, milestone and story text fields
-- Short voice dictation in text fields, with Saaras language detection and transcript insertion
+- Shared AI Voice Helper across signed-in screens, with animated listening/transcription, editable transcript review, contextual field insertion and voice memory search
 - In-browser voice-note recording with playback preview before saving
 - Floating Little Chapters AI companion for memory prompts and app help
 - Saaras v4 voice transcription
