@@ -43,17 +43,17 @@ network or a generic photo-management dashboard.
   <table>
     <tr>
       <td align="center">
-        <img src="public/images/memory-01.jpg" alt="Family memory visual 1" width="280">
+        <img src="public/images/demo/demo-family-01.jpg" alt="A family sharing a sunset by the water" width="280">
         <br>
         <sub><strong>Preserve</strong></sub>
       </td>
       <td align="center">
-        <img src="public/images/memory-02.jpg" alt="Family memory visual 2" width="280">
+        <img src="public/images/demo/demo-family-02.jpg" alt="A little photographer peeking through a toy camera" width="280">
         <br>
         <sub><strong>Remember</strong></sub>
       </td>
       <td align="center">
-        <img src="public/images/memory-03.jpg" alt="Family memory visual 3" width="280">
+        <img src="public/images/demo/demo-family-03.jpg" alt="A young child discovering color through finger painting" width="280">
         <br>
         <sub><strong>Retell</strong></sub>
       </td>
@@ -61,8 +61,9 @@ network or a generic photo-management dashboard.
   </table>
 </div>
 
-> Demonstration photography is used only for UI development. Replace it with
-> properly licensed production assets before public launch.
+> The introduction uses locally stored sample photography from Unsplash under
+> the [Unsplash License](https://unsplash.com/license). These are fictional demo
+> visuals, not photographs uploaded by a Little Chapters family.
 
 ---
 
@@ -81,13 +82,15 @@ network or a generic photo-management dashboard.
 - Milestone creation, editing, completion and reopening
 - In-app milestone reminder states
 - Real dashboard counts and recent memories
-- Sarvam-powered writing suggestions for memory, child-profile and milestone notes
+- Sarvam-powered writing suggestions across memory, profile, milestone and story text fields
+- Short voice dictation in text fields, with Saaras language detection and transcript insertion
 - In-browser voice-note recording with playback preview before saving
 - Floating Little Chapters AI companion for memory prompts and app help
 - Saaras v4 voice transcription
 - Sarvam 105B memory organisation and story drafts
 - Birthday Story Studio drafts built from up to eight approved memories
 - Parent editing and explicit approval before story narration
+- Animated photo-story video exports with story captions, optional narration, download and private timeline save
 - Five selectable Bulbul v4 Flash narration voices for approved stories, with regeneration for voice comparison
 - Responsive, warm editorial UI
 
@@ -144,6 +147,8 @@ flowchart LR
     Memories --> Stories
     Memories --> PrivateMedia[Private Local Media]
     Memories --> AI[Server-only Sarvam Routes]
+    Stories --> Video[In-browser Photo Video]
+    Video --> PrivateMedia
     Stories --> AI
     AI --> Saaras[Saaras v4]
     AI --> Sarvam[Sarvam 105B]
@@ -174,13 +179,18 @@ Phase 8 currently provides server-only integrations:
 
 | Product | Model | Purpose |
 |---|---|---|
-| Saaras | `saaras:v4` | Transcribe parent voice memories |
+| Saaras | `saaras:v4` | Transcribe voice memories and short dictation in supported languages |
 | Sarvam 105B | `sarvam-105b` | Suggest titles/tags and draft single- or multi-memory stories |
 | Bulbul | `bulbul:v4-flash` | Narrate approved story text |
 
 Approved stories can be narrated in English (India) with five selectable Bulbul
 voices: Simran, Aditi, Chandrika, Shubh (gentle), and Sarang. Change the voice
 and regenerate to compare; the selected voice is saved with the story.
+
+After approving a story with photo memories, create a moving WebM photo video
+using the story as captions and optionally include its saved narration. Keep the
+page visible while it renders; the result can be downloaded or saved as a
+private video memory.
 
 The API key is read only from `SARVAM_API_KEY` in server code.
 No provider key is exposed to the browser.
@@ -253,6 +263,33 @@ npm.cmd run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+### Hackathon demo account
+
+To load the fictional sample family into the configured local database, run:
+
+```powershell
+npm.cmd run dev
+```
+
+The development command seeds the demo account and sample memories before the
+app starts, so reviewers can sign in immediately. To refresh those demo records
+later, run `npm.cmd run demo:seed`. Production starts do not run the seed.
+
+Log in at `/login` with:
+
+- Email: `demo@littlechapters.app`
+- Password: `LittleChaptersDemo26!`
+
+The seed creates a child profile, ten private sample photos, a video, written
+memories, completed and upcoming milestones, and an unapproved story draft for
+reviewers to inspect and approve. Its fictional photos are downloaded from
+Unsplash and stored in the repository for reliable local use. The seed is
+repeatable and only updates its sample records. AI generation and narration
+require `SARVAM_API_KEY` in `.env`. Seeding is blocked in production unless
+`DEMO_SEED_ENABLED=true` is set explicitly. Only enable it for an isolated
+hackathon/demo database; never seed the shared demo account into a database
+containing real family data.
+
 ---
 
 ## Development Checks
@@ -296,10 +333,8 @@ npm.cmd run build
 
 - [15-second system workflow demo](video-deliverables/system-demo/Little-Chapters-System-Demo-15s.mp4)
 - [Animated product preview](public/little-chapters-finale.gif)
-- [Family memory visual 1](public/images/memory-01.jpg)
-- [Family memory visual 2](public/images/memory-02.jpg)
-- [Family memory visual 3](public/images/memory-03.jpg)
-- [Family memory visual 4](public/images/memory-04.jpg)
+- [Online sample photo gallery](public/images/demo/)
+- [Photo sources and license](public/images/demo/SOURCES.md)
 - [Final montage video](public/little-chapters-finale.mp4)
 
 These assets are demonstration content. Replace them with properly licensed

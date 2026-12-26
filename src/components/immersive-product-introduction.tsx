@@ -7,11 +7,19 @@ import { ArrowDown, ArrowRight, Mic, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const photos = [
-  { src: "/images/memory-01.jpg", alt: "Family memory arranged as a photograph", label: "A quiet afternoon" },
-  { src: "/images/memory-02.jpg", alt: "Family photographs arranged together", label: "First moments" },
-  { src: "/images/memory-03.jpg", alt: "Childhood and family memory collection", label: "Saturday outside" },
-  { src: "/images/memory-04.jpg", alt: "A family memory in a cinematic arrangement", label: "Time together" },
+  { src: "/images/demo/demo-family-01.jpg", alt: "A family sharing a sunset by the water", label: "Together at the water's edge" },
+  { src: "/images/demo/demo-family-02.jpg", alt: "A little photographer peeking through a toy camera", label: "A little photographer" },
+  { src: "/images/demo/demo-family-03.jpg", alt: "A young child discovering color through finger painting", label: "Color on tiny fingers" },
+  { src: "/images/demo/demo-family-04.jpg", alt: "A mother spending a quiet afternoon with her two young children", label: "Slow afternoons together" },
+  { src: "/images/demo/demo-family-05.jpg", alt: "A baby exploring a wooden toy", label: "Curious little hands" },
+  { src: "/images/demo/demo-family-06.jpg", alt: "A child building a colorful tower of blocks", label: "One tower at a time" },
+  { src: "/images/demo/demo-family-09.jpg", alt: "Tiny newborn feet tucked into a soft blanket", label: "The tiniest details" },
+  { src: "/images/demo/demo-family-10.jpg", alt: "A family gathering together at sunset", label: "A sunset with everyone" },
 ];
+const openingPhotos = photos.slice(0, 4);
+const momentsPhotos = photos.slice(3, 7);
+const streamPhotos = [photos[4], photos[6], photos[2], photos[7]];
+const timelinePhotos = [photos[0], photos[2], photos[5], photos[6]];
 
 export function LivingMemoryBook() {
   const reducedMotion = useReducedMotion();
@@ -70,7 +78,7 @@ export function LivingMemoryBook() {
           <button className="lc-down-button" onClick={() => goToScene(1)} type="button"><ArrowDown aria-hidden="true" size={16} /> Enter the story</button>
         </motion.div>
         <div className="lc-opening-world" aria-label="An arrangement of sample family photographs">
-          {photos.map((photo, index) => (
+          {openingPhotos.map((photo, index) => (
             <motion.figure className={`lc-floating-photo lc-floating-photo-${index + 1}`} key={photo.src} initial={{ opacity: 0, scale: 0.88, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : 1.1, delay: reducedMotion ? 0 : 0.15 * index }}>
               <img alt={photo.alt} src={photo.src} /><figcaption>{photo.label}</figcaption>
             </motion.figure>
@@ -83,7 +91,7 @@ export function LivingMemoryBook() {
           <p className="lc-kicker">Little moments</p><h2>The ordinary days<br /><em>can become precious.</em></h2><p>First smiles, first steps, birthdays and the moments between.</p>
         </motion.div>
         <div className="lc-moment-orbit" aria-label="Sample childhood moments">
-          {photos.map((photo, index) => (
+          {momentsPhotos.map((photo, index) => (
             <motion.figure className={`lc-orbit-photo lc-orbit-photo-${index + 1}`} key={photo.src} initial={{ opacity: 0, y: 35, rotateZ: index % 2 ? 7 : -7 }} whileInView={{ opacity: 1, y: 0, rotateZ: index % 2 ? 3 : -3 }} viewport={{ once: true, amount: 0.35 }} transition={{ duration: reducedMotion ? 0 : 0.8, delay: reducedMotion ? 0 : index * 0.08 }}>
               <img alt={photo.alt} src={photo.src} /><figcaption>{photo.label}</figcaption>
             </motion.figure>
@@ -96,7 +104,7 @@ export function LivingMemoryBook() {
           <p className="lc-kicker">Memories in motion</p><h2>One memory leads<br /><em>to another.</em></h2>
         </motion.div>
         <div className="lc-memory-stream" aria-label="Memories moving toward a family story">
-          {photos.map((photo, index) => (
+          {streamPhotos.map((photo, index) => (
             <motion.figure className={`lc-stream-photo lc-stream-photo-${index + 1}`} key={photo.src} initial={{ opacity: 0, x: 80, scale: 0.92 }} whileInView={{ opacity: 1, x: 0, scale: 1 }} viewport={{ once: true, amount: 0.25 }} transition={{ duration: reducedMotion ? 0 : 0.85, delay: reducedMotion ? 0 : index * 0.12 }}>
               <img alt={photo.alt} src={photo.src} />
             </motion.figure>
@@ -113,7 +121,7 @@ export function LivingMemoryBook() {
         </motion.div>
         <motion.div className="lc-timeline-demo" initial={{ opacity: 0, y: 50 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: reducedMotion ? 0 : 0.9 }}>
           <div className="lc-timeline-line" />
-          {photos.map((photo, index) => (
+          {timelinePhotos.map((photo, index) => (
             <div className={`lc-timeline-item lc-timeline-item-${index + 1}`} key={photo.src}><span className="lc-timeline-dot" /><img alt={photo.alt} src={photo.src} /><p>{photo.label}</p></div>
           ))}
         </motion.div>
@@ -124,7 +132,7 @@ export function LivingMemoryBook() {
           <p className="lc-kicker">Growing up</p><h2>The milestones that mark<br /><em>the years.</em></h2>
         </motion.div>
         <div className="lc-milestone-list" aria-label="Illustrative milestone types">
-          {["First smile", "First steps", "First words", "A birthday"].map((milestone, index) => (
+          {["First smile", "First steps", "First birthday", "New little chapters"].map((milestone, index) => (
             <motion.div className="lc-milestone" key={milestone} initial={{ opacity: 0, x: 25 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: reducedMotion ? 0 : 0.55, delay: reducedMotion ? 0 : index * 0.1 }}>
               <span>{String(index + 1).padStart(2, "0")}</span><strong>{milestone}</strong>
             </motion.div>
@@ -134,7 +142,7 @@ export function LivingMemoryBook() {
 
       <section data-lc-scene="5" data-scene="5" className="lc-story-section lc-companion">
         <motion.div className="lc-section-copy lc-companion-copy" initial={{ opacity: 0, y: 25 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.45 }} transition={{ duration: reducedMotion ? 0 : 0.7 }}>
-          <p className="lc-kicker">Your memory companion · concept preview</p><h2>A little help remembering<br /><em>what matters.</em></h2><p>Bring a photograph, voice note or written thought together. AI organisation is a planned capability.</p>
+          <p className="lc-kicker">Your memory companion</p><h2>A little help remembering<br /><em>what matters.</em></h2><p>Capture a voice note, find the words for a memory, or ask your AI companion for a little help.</p>
         </motion.div>
         <motion.div className="lc-companion-demo" initial={{ opacity: 0, scale: 0.94, y: 35 }} whileInView={{ opacity: 1, scale: 1, y: 0 }} viewport={{ once: true, amount: 0.35 }} transition={{ duration: reducedMotion ? 0 : 0.8 }}>
           <div className="lc-companion-source"><img alt="Sample childhood photograph" src={photos[0].src} /><Mic aria-hidden="true" size={16} /><span>Voice note</span></div>
@@ -145,11 +153,11 @@ export function LivingMemoryBook() {
 
       <section data-lc-scene="6" data-scene="6" className="lc-story-section lc-stories">
         <motion.div className="lc-section-copy" initial={{ opacity: 0, y: 25 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.45 }} transition={{ duration: reducedMotion ? 0 : 0.7 }}>
-          <p className="lc-kicker">Stories that last · concept preview</p><h2>Selected moments,<br /><em>beautifully retold.</em></h2>
+          <p className="lc-kicker">Stories that last</p><h2>Selected moments,<br /><em>beautifully retold.</em></h2>
         </motion.div>
         <motion.div className="lc-story-demo" initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.35 }} transition={{ duration: reducedMotion ? 0 : 0.85 }}>
           <div className="lc-story-photo"><img alt="Sample childhood memory" src={photos[2].src} /></div>
-          <article className="lc-story-page"><p>A birthday chapter</p><h3>One small day,<br /><em>full of wonder.</em></h3><span>Illustrative story composition</span></article>
+          <article className="lc-story-page"><p>A parent-reviewed keepsake</p><h3>One small day,<br /><em>full of wonder.</em></h3><span>Made from the memories you choose</span></article>
         </motion.div>
       </section>
 
@@ -158,15 +166,15 @@ export function LivingMemoryBook() {
           <p className="lc-kicker">Your private family space</p><h2>Kept together.<br /><em>Shared only by choice.</em></h2>
         </motion.div>
         <motion.div className="lc-product-preview" initial={{ opacity: 0, y: 45, scale: 0.96 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, amount: 0.35 }} transition={{ duration: reducedMotion ? 0 : 0.9 }}>
-          <aside><strong>Little Chapters</strong><span className="active">Home</span><span>Timeline</span><span>Milestones</span></aside>
-          <div className="lc-product-content"><p>Family home</p><h3>Every beautiful story begins somewhere.</h3><div className="lc-product-card"><span className="lc-product-dot" /><div><strong>Create a child profile</strong><p>Begin your family&apos;s first chapter.</p></div><ArrowRight aria-hidden="true" size={17} /></div></div>
+          <aside><strong>Little Chapters</strong><span className="active">Home</span><span>Timeline</span><span>Milestones</span><span>Stories</span></aside>
+          <div className="lc-product-content"><p>Mira&apos;s family timeline</p><h3>Little moments,<br />kept together.</h3><div className="lc-product-card"><img className="lc-product-thumb" src={photos[0].src} alt="" /><div><strong>A year of firsts</strong><p>Photos, notes and milestones in one place.</p></div><ArrowRight aria-hidden="true" size={17} /></div></div>
         </motion.div>
       </section>
 
       <section data-lc-scene="8" data-scene="8" className="lc-story-section lc-finale">
         <div aria-hidden="true" className="lc-finale-ring lc-finale-ring-one" />
         <div aria-hidden="true" className="lc-finale-ring lc-finale-ring-two" />
-        <video className="lc-finale-video" autoPlay muted loop playsInline poster="/images/memory-04.jpg">
+        <video className="lc-finale-video" autoPlay muted loop playsInline poster="/images/demo/demo-family-04.jpg">
           <source src="/little-chapters-finale.mp4" type="video/mp4" />
         </video>
         <motion.div className="lc-finale-copy" initial={{ opacity: 0, y: 35 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.5 }} transition={{ duration: reducedMotion ? 0 : 0.9 }}>

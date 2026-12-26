@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- private memory media is served through an authenticated dynamic route. */
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, Pencil, Share2 } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { DeleteMemoryButton } from "@/components/delete-memory-button";
@@ -27,7 +27,7 @@ export default async function MemoryDetailPage({ params, searchParams }: { param
 
   return (
     <AppShell active="memories" userName={user.name}>
-      <header className="profile-detail-heading"><div><p className="eyebrow">{memory.type} memory · <Link href={`/children/${memory.child.id}`}>{memory.child.name}</Link></p><h1 className="display">{memory.title}</h1></div><div className="memory-detail-actions"><Link className="button button-secondary" href={safeBack}><ArrowLeft aria-hidden="true" size={16} />Timeline</Link><Link className="button button-secondary" href={`/memories/${memory.id}/edit`}><Pencil aria-hidden="true" size={16} />Edit</Link></div></header>
+      <header className="profile-detail-heading"><div><p className="eyebrow">{memory.type} memory · <Link href={`/children/${memory.child.id}`}>{memory.child.name}</Link></p><h1 className="display">{memory.title}</h1></div><div className="memory-detail-actions"><Link className="button button-secondary" href={safeBack}><ArrowLeft aria-hidden="true" size={16} />Timeline</Link><Link className="button button-secondary" href={`/memories/${memory.id}/share`}><Share2 aria-hidden="true" size={16} />Share</Link><Link className="button button-secondary" href={`/memories/${memory.id}/edit`}><Pencil aria-hidden="true" size={16} />Edit</Link></div></header>
       <article className="memory-detail-card">
         {memory.type === "photo" && memory.mediaPath ? <img className="memory-detail-photo" src={`/api/media/${memory.id}`} alt={memory.title} /> : null}
         {memory.type === "video" && memory.mediaPath ? <video className="memory-detail-media" src={`/api/media/${memory.id}`} controls preload="metadata" /> : null}

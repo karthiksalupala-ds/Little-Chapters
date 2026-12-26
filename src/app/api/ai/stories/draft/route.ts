@@ -5,11 +5,13 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { sarvamChatText, sarvamClient, sarvamErrorMessage } from "@/lib/sarvam";
+import { DEFAULT_STORY_THEME_ID, STORY_THEMES, STORY_THEME_IDS } from "@/lib/story-themes";
 
 const draftRequestSchema = z.object({
   childId: z.string().min(1).max(64),
   memoryIds: z.array(z.string().min(1).max(64)).min(1).max(8)
     .refine((ids) => new Set(ids).size === ids.length, "Choose each memory only once."),
+  theme: z.enum(STORY_THEME_IDS).default(DEFAULT_STORY_THEME_ID),
   prompt: z.string().trim().max(240).optional(),
 }).strict();
 
@@ -29,7 +31,7 @@ export async function POST(request: Request) {
 
   const parsed = draftRequestSchema.safeParse(payload);
   if (!parsed.success) return Response.json({ error: "Choose one to eight memories and a valid child profile." }, { status: 400 });
-  const { childId, memoryIds, prompt } = parsed.data;
+  const { childId, memoryIds, prompt, theme } = parsed.data;
 
   const child = await prisma.child.findFirst({
     where: { id: childId, ownerId: user.id },
@@ -58,17 +60,33 @@ export async function POST(request: Request) {
     response = await client.chat.completionsV2({
       model: "sarvam-105b",
       temperature: 0.65,
-      max_tokens: 1100,
-      response_format: { type: "json_object" },
+      max_tokens: 1800,
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "birthday_story_draft",
+          strict: true,
+          schema: {
+            type: "object",
+            properties: {
+              title: { type: "string" },
+              body: { type: "string" },
+            },
+            required: ["title", "body"],
+            additionalProperties: false,
+          },
+        },
+      },
       messages: [
         {
           role: "system",
-          content: "Create a warm, child-friendly birthday story from only the supplied family memories. Do not invent events, ages, places, quotes, family relationships, or details. Birthday framing can be celebratory, but present only sourced details as facts. Write 150–220 words in plain English. Return a JSON object with exactly two string fields: title and body.",
+          content: "Create a warm, child-friendly birthday story from only the supplied family memories. Do not invent events, ages, places, quotes, family relationships, or details. Birthday framing can be celebratory, but present only sourced details as facts. Write 100–160 words in plain English. Return the required title and body fields.",
         },
         {
           role: "user",
           content: JSON.stringify({
             childName: child.name,
+            storyTheme: STORY_THEMES[theme].guidance,
             parentDirection: prompt || "Write a joyful birthday story that gently connects these memories.",
             memories: memories.map((memory) => ({
               type: memory.type,
@@ -85,7 +103,12 @@ export async function POST(request: Request) {
     return Response.json({ error: sarvamErrorMessage(error) }, { status: 502 });
   }
 
-  const content = sarvamChatText(response.choices[0]?.message?.content);
+  const choice = response.choices[0];
+  if (choice?.finish_reason === "length") {
+    return Response.json({ error: "The story draft was cut short. Try again with fewer memories." }, { status: 502 });
+  }
+  const content = sarvamChatText(choice?.message?.content);
+  if (!content) return Response.json({ error: "Sarvam returned an empty story draft. Please try again." }, { status: 502 });
   let generated: unknown;
   try {
     generated = JSON.parse(content);

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUp, BookOpen, MessageCircle, Sparkles, Trash2, X } from "lucide-react";
 
+import { VoiceDictationButton } from "@/components/voice-dictation-button";
+
 type ChatMessage = {
   role: "user" | "assistant";
   content: string;
@@ -33,6 +35,24 @@ export function AiCompanion() {
   function choosePrompt(prompt: string) {
     setInput(prompt);
     inputRef.current?.focus();
+  }
+
+  function insertTranscript(transcript: string) {
+    const element = inputRef.current;
+    if (!element) return;
+    const start = element.selectionStart ?? element.value.length;
+    const end = element.selectionEnd ?? start;
+    const before = element.value.slice(0, start);
+    const after = element.value.slice(end);
+    const separatorBefore = before && !/\s$/.test(before) ? " " : "";
+    const separatorAfter = after && !/^\s/.test(after) ? " " : "";
+    const insertion = `${separatorBefore}${transcript}${separatorAfter}`;
+    setInput(`${before}${insertion}${after}`);
+    const cursor = before.length + insertion.length;
+    requestAnimationFrame(() => {
+      element.setSelectionRange(cursor, cursor);
+      element.focus();
+    });
   }
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
@@ -102,6 +122,10 @@ export function AiCompanion() {
             <input ref={inputRef} id="ai-companion-input" value={input} maxLength={1600} onChange={(event) => setInput(event.target.value)} placeholder="Ask me anything..." disabled={isThinking} />
             <button type="submit" aria-label="Send message" disabled={!input.trim() || isThinking}><ArrowUp aria-hidden="true" size={19} /></button>
           </form>
+          <div className="ai-companion-voice">
+            <VoiceDictationButton onTranscript={insertTranscript} disabled={isThinking} />
+            <span>Speak in a supported language, then review before sending.</span>
+          </div>
           <p className="ai-companion-privacy">Sent to Sarvam AI · review suggestions before saving · chat isn&apos;t saved</p>
         </section>
       ) : null}

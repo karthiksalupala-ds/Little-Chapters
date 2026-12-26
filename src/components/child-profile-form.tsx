@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-import { AiAssistedTextarea } from "@/components/ai-assisted-textarea";
+import { AiAssistedTextarea, VoiceDictatedInput } from "@/components/ai-assisted-textarea";
 
 type ChildProfileFormProps = {
   action: (formData: FormData) => void | Promise<void>;
@@ -29,7 +29,7 @@ export function ChildProfileForm({ action, error, submitLabel, childId, values }
       <div className="profile-fields">
         <div className="field">
           <label className="field-label" htmlFor="name">Child&apos;s name</label>
-          <input className="field-input" id="name" name="name" required minLength={2} maxLength={80} defaultValue={values?.name ?? ""} />
+          <VoiceDictatedInput context="profile" className="field-input" id="name" name="name" required minLength={2} maxLength={80} defaultValue={values?.name ?? ""} placeholder="Child's name" />
         </div>
         <div className="field">
           <label className="field-label" htmlFor="dateOfBirth">Date of birth</label>

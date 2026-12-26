@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { WandSparkles, Mic2, Volume2 } from "lucide-react";
 
+import { AiAssistedTextarea } from "@/components/ai-assisted-textarea";
+
 type Props = {
   memoryId: string;
   memoryType: string;
@@ -122,12 +124,12 @@ export function SarvamMemoryTools({ memoryId, memoryType, transcript }: Props) {
         <button type="button" onClick={organise} disabled={loading !== ""}><WandSparkles aria-hidden="true" size={18} /><span>{loading === `/api/ai/organize/${memoryId}` ? "Organising..." : "Suggest title & tags"}</span><small>Sarvam 105B</small></button>
         <button type="button" onClick={generateStory} disabled={loading !== ""}><WandSparkles aria-hidden="true" size={18} /><span>{loading === `/api/ai/draft/${memoryId}` ? "Writing draft..." : "Generate story draft"}</span><small>Sarvam 105B · approval required</small></button>
       </div>
-      {transcriptText ? <div className="sarvam-result"><strong>Transcript</strong><textarea value={transcriptText} onChange={(event) => setTranscriptText(event.target.value)} aria-label="Editable transcript" /><button className="button button-secondary sarvam-save-transcript" type="button" onClick={saveTranscript} disabled={loading !== ""}>Save transcript</button></div> : null}
+      {transcriptText ? <div className="sarvam-result"><strong>Transcript</strong><AiAssistedTextarea context="memory" id={`transcript-${memoryId}`} name="transcript" className="field-input memory-textarea" value={transcriptText} onValueChange={setTranscriptText} maxLength={10000} ariaLabel="Editable transcript" disabled={loading !== ""} /><button className="button button-secondary sarvam-save-transcript" type="button" onClick={saveTranscript} disabled={loading !== ""}>Save transcript</button></div> : null}
       {organisedTitle ? <div className="sarvam-result"><strong>Suggested title</strong><p>{organisedTitle}</p>{organisedTags.length ? <div className="memory-tags">{organisedTags.map((tag) => <small key={tag}>{tag}</small>)}</div> : null}</div> : null}
       {storyId ? (
         <div className="sarvam-story-draft">
           <strong>Story draft · review before approval</strong>
-          <textarea value={storyBody} onChange={(event) => { setStoryBody(event.target.value); setApproved(false); setNarrationReady(false); }} aria-label="Editable story draft" />
+          <AiAssistedTextarea context="story" field="storyBody" id={`story-body-${memoryId}`} name="storyBody" className="field-input memory-textarea" value={storyBody} onValueChange={(value) => { setStoryBody(value); setApproved(false); setNarrationReady(false); }} maxLength={2400} ariaLabel="Editable story draft" disabled={loading !== "" || approved} />
           <div className="sarvam-story-actions">
             <button className="button button-secondary" type="button" onClick={approveStory} disabled={loading !== "" || !storyBody.trim()}>{approved ? "Approved" : "Approve story"}</button>
             <button className="button button-primary" type="button" onClick={narrate} disabled={!approved || loading !== ""}><Volume2 aria-hidden="true" size={16} />{loading === "narrate" ? "Generating..." : "Narrate with Bulbul"}</button>

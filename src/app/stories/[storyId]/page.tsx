@@ -29,7 +29,7 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ st
   const memories = memoryIds.length
     ? await prisma.memory.findMany({
       where: { id: { in: memoryIds }, childId: story.childId, child: { ownerId: user.id } },
-      select: { id: true, title: true, capturedAt: true, type: true },
+      select: { id: true, title: true, capturedAt: true, type: true, mediaPath: true },
     })
     : [];
   const memoryById = new Map(memories.map((memory) => [memory.id, memory]));
@@ -52,6 +52,9 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ st
         ) : <p>No source memory details are available.</p>}
       </section>
       <StoryReview
+        childId={story.childId}
+        childName={story.child.name}
+        photos={memories.filter((memory) => memory.type === "photo" && Boolean(memory.mediaPath)).map(({ id, title }) => ({ id, title }))}
         story={{
           id: story.id,
           title: story.title,

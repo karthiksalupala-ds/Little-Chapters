@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- private memory media is served through an authenticated dynamic route. */
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, Plus, UserRound } from "lucide-react";
+import { BookHeart, Heart, Image as ImageIcon, Play, Plus, UserRound, Users } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { requireUser } from "@/lib/auth";
@@ -32,12 +32,13 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   const selectedChild = children.find((child) => child.id === childId) ?? children[0];
   const dateOfBirth = selectedChild.dateOfBirth.toISOString().slice(0, 10);
-  const [memoryCount, recentMemories, upcomingMilestones, dismissedKeys] = await Promise.all([
+  const [memoryCount, storyCount, recentMemories, upcomingMilestones, dismissedKeys] = await Promise.all([
     prisma.memory.count({ where: { childId: selectedChild.id, child: { ownerId: user.id } } }),
+    prisma.story.count({ where: { childId: selectedChild.id, child: { ownerId: user.id } } }),
     prisma.memory.findMany({
       where: { childId: selectedChild.id, child: { ownerId: user.id } },
       orderBy: { capturedAt: "desc" },
-      take: 3,
+      take: 4,
     }),
     prisma.milestone.findMany({
       where: {
@@ -60,6 +61,23 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   return (
     <AppShell active="home" userName={user.name}>
       <header className="dashboard-heading"><div><p className="eyebrow">Your family home</p><h1 className="display">Good to have you here, {user.name.split(" ")[0]}.</h1></div>{children.length > 1 ? <form className="child-switcher" action="/dashboard" method="get"><label htmlFor="childId">Viewing</label><select id="childId" name="childId" defaultValue={selectedChild.id}>{children.map((child) => <option key={child.id} value={child.id}>{child.name}</option>)}</select><button type="submit">Switch</button></form> : null}</header>
+    <section aria-label="Family overview" className="dashboard-overview">
+      <article className="dashboard-stat-card dashboard-stat-card-children">
+        <span className="dashboard-stat-icon"><Users aria-hidden="true" size={18} /></span>
+        <div><strong>{children.length}</strong><span>{children.length === 1 ? "Child profile" : "Child profiles"}</span></div>
+        <Link href="/children" aria-label="View child profiles">View</Link>
+      </article>
+      <article className="dashboard-stat-card dashboard-stat-card-memories">
+        <span className="dashboard-stat-icon"><ImageIcon aria-hidden="true" size={18} /></span>
+        <div><strong>{memoryCount}</strong><span>{memoryCount === 1 ? "Saved memory" : "Saved memories"}</span></div>
+        <Link href={`/memories?childId=${selectedChild.id}`} aria-label="View saved memories">View</Link>
+      </article>
+      <article className="dashboard-stat-card dashboard-stat-card-stories">
+        <span className="dashboard-stat-icon"><BookHeart aria-hidden="true" size={18} /></span>
+        <div><strong>{storyCount}</strong><span>{storyCount === 1 ? "Story" : "Stories"}</span></div>
+        <Link href={`/stories?childId=${selectedChild.id}`} aria-label="View stories">View</Link>
+      </article>
+    </section>
       <section className="child-profile-summary" aria-labelledby="selected-child-title">
         <div className="child-avatar">{selectedChild.photoPath ? <Image src={`/api/child-photo/${selectedChild.id}`} alt="" width={74} height={74} unoptimized /> : <UserRound aria-hidden="true" size={30} />}</div>
         <div><p>Selected child</p><h2 id="selected-child-title">{selectedChild.name}</h2><span>{formatAge(selectedChild.dateOfBirth)} · Born {new Date(`${dateOfBirth}T00:00:00.000Z`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</span></div>
@@ -78,7 +96,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           <div className="dashboard-memory-grid">
             {recentMemories.map((memory) => (
               <Link className="dashboard-memory-card" href={`/memories/${memory.id}`} key={memory.id}>
-                {memory.type === "photo" && memory.mediaPath ? <img src={`/api/media/${memory.id}`} alt="" /> : <div className={`dashboard-memory-kind dashboard-memory-kind-${memory.type}`}>{memory.type}</div>}
+                {memory.type === "photo" && memory.mediaPath ? <img src={`/api/media/${memory.id}`} alt="" loading="lazy" /> : memory.type === "video" && memory.mediaPath ? <div className="dashboard-memory-kind-video"><video src={`/api/media/${memory.id}`} muted playsInline preload="metadata" aria-hidden="true" /><span><Play aria-hidden="true" size={16} fill="currentColor" /></span></div> : <div className={`dashboard-memory-kind dashboard-memory-kind-${memory.type}`}>{memory.type}</div>}
                 <div><p>{memory.capturedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</p><h3>{memory.title}</h3></div>
               </Link>
             ))}

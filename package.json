@@ -2,11 +2,16 @@
   "name": "little-chapters-scaffold",
   "version": "0.1.0",
   "private": true,
+  "prisma": {
+    "seed": "node prisma/seed-demo.mjs"
+  },
   "scripts": {
+    "predev": "npm run demo:seed",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "demo:seed": "prisma db seed"
   },
   "dependencies": {
     "@prisma/client": "6.19.1",

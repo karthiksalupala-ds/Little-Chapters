@@ -91,7 +91,7 @@ export default async function MemoriesPage({ searchParams }: MemoriesPageProps) 
 
   const groupedMemories = new Map<string, typeof timelineMemories>();
   for (const memory of timelineMemories) {
-    const key = `${memory.capturedAt.getUTCFullYear()}-${String(memory.capturedAt.getUTCMonth() + 1).padStart(2, "0")}`;
+    const key = String(memory.capturedAt.getUTCFullYear());
     groupedMemories.set(key, [...(groupedMemories.get(key) ?? []), memory]);
   }
 
@@ -107,7 +107,7 @@ export default async function MemoriesPage({ searchParams }: MemoriesPageProps) 
 
   return (
     <AppShell active="memories" userName={user.name}>
-      <header className="profiles-heading"><div><p className="eyebrow">Family memories</p><h1 className="display">{selectedChild.name}&apos;s timeline.</h1></div><Link className="button button-primary" href={`/memories/new?childId=${selectedChild.id}`}><Plus aria-hidden="true" size={17} />Add memory</Link></header>
+      <header className="profiles-heading"><div><p className="eyebrow">Family memories</p><h1 className="display">{selectedChild.name}&apos;s little moments.</h1><p className="memory-gallery-intro">A photo-first collection of the moments you&apos;ve saved together.</p></div><Link className="button button-primary" href={`/memories/new?childId=${selectedChild.id}`}><Plus aria-hidden="true" size={17} />Add memory</Link></header>
       <form className="timeline-filters" action="/memories" method="get">
         {children.length === 1 ? <input type="hidden" name="childId" value={selectedChild.id} /> : null}
         <div className="timeline-search"><label htmlFor="q">Search</label><input id="q" name="q" type="search" defaultValue={q ?? ""} placeholder="Search memories" /></div>
@@ -136,15 +136,12 @@ export default async function MemoriesPage({ searchParams }: MemoriesPageProps) 
         )
       ) : (
         <div className="memory-timeline">
-          {[...groupedMemories.entries()].map(([key, monthMemories]) => {
-            const [year, monthNumber] = key.split("-");
-            const monthLabel = new Date(Date.UTC(Number(year), Number(monthNumber) - 1, 1))
-              .toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
+          {[...groupedMemories.entries()].map(([year, yearMemories]) => {
             return (
-              <section className="timeline-month" key={key} aria-labelledby={`timeline-${key}`}>
-                <header className="timeline-month-heading"><span>{monthLabel}</span><small>{monthMemories.length} {monthMemories.length === 1 ? "memory" : "memories"}</small></header>
+              <section className="timeline-year" key={year} aria-labelledby={`timeline-${year}`}>
+                <header className="timeline-year-heading"><h2 id={`timeline-${year}`}>{year}</h2><small>{yearMemories.length} {yearMemories.length === 1 ? "memory" : "memories"}</small></header>
                 <div className="memory-grid">
-                  {monthMemories.map((memory) => {
+                  {yearMemories.map((memory) => {
                     const detailQuery = filterQuery.toString();
                     return (
                       <Link className={`memory-card memory-card-${memory.type}`} href={`/memories/${memory.id}${detailQuery ? `?from=${encodeURIComponent(`/memories?${detailQuery}`)}` : ""}`} key={memory.id}>
@@ -161,6 +158,7 @@ export default async function MemoriesPage({ searchParams }: MemoriesPageProps) 
                             <span>{memory.type}</span>
                           </div>
                         )}
+                        <span className="memory-card-month">{memory.capturedAt.toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" })}</span>
                         <div className="memory-card-content">
                           <p>{memory.capturedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</p>
                           <h2>{memory.title}</h2>

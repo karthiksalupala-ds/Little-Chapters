@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FileAudio, FileVideo, Image as ImageIcon, Mic, Square, Upload } from "lucide-react";
 
-import { AiAssistedTextarea } from "@/components/ai-assisted-textarea";
+import { AiAssistedInput, AiAssistedTextarea } from "@/components/ai-assisted-textarea";
 
 type MemoryFormProps = {
   profiles: Array<{ id: string; name: string }>;
@@ -273,7 +273,7 @@ export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormP
 
       <div className="field">
         <label className="field-label" htmlFor="title">Title</label>
-        <input className="field-input" id="title" name="title" required minLength={2} maxLength={120} placeholder="Give this moment a name" />
+        <AiAssistedInput context="memory" field="title" className="field-input" id="title" name="title" required minLength={2} maxLength={120} placeholder="Give this moment a name" subjectFieldId="body" memoryType={type} disabled={uploading || isRecording || isStartingRecording} />
       </div>
       <div className="field">
         <label className="field-label" htmlFor="body">{type === "written" ? "Your story" : "Personal note"} <span>(optional)</span></label>
@@ -329,7 +329,7 @@ export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormP
 
       <div className="field">
         <label className="field-label" htmlFor="tags">Tags <span>(optional)</span></label>
-        <input className="field-input" id="tags" name="tags" maxLength={400} placeholder="birthday, firsts, family" />
+        <AiAssistedInput context="memory" field="tags" className="field-input" id="tags" name="tags" maxLength={400} placeholder="birthday, firsts, family" subjectFieldId="title" memoryType={type} disabled={uploading || isRecording || isStartingRecording} />
       </div>
       {milestones.length ? (
         <div className="field">
