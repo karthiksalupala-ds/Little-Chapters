@@ -44,6 +44,14 @@ yarn-error.log*
 # private memory media
 /storage/
 
+# generated draft video outputs (kept locally, not source assets)
+/Little-Chapters-Captions.srt
+/Little-Chapters-Cinematic-Film.mp4
+/Little-Chapters-Narration-Script.txt
+/Little-Chapters-Narration.wav
+/Little-Chapters-Production-Notes.md
+/video-deliverables/system-demo/little-chapters-system-demo.js
+
 # vercel
 .vercel
 

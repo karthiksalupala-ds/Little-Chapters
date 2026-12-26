@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- private memory media is served through an authenticated dynamic route. */
 import Link from "next/link";
-import { Plus, Image as ImageIcon } from "lucide-react";
+import { FileText, Image as ImageIcon, Mic2, Play, Plus } from "lucide-react";
 
 import { AppShell } from "@/components/app-shell";
 import { requireUser } from "@/lib/auth";
@@ -145,13 +145,26 @@ export default async function MemoriesPage({ searchParams }: MemoriesPageProps) 
                 <header className="timeline-month-heading"><span>{monthLabel}</span><small>{monthMemories.length} {monthMemories.length === 1 ? "memory" : "memories"}</small></header>
                 <div className="memory-grid">
                   {monthMemories.map((memory) => {
-                    let tags: string[] = [];
-                    try { tags = JSON.parse(memory.tags) as string[]; } catch { tags = []; }
                     const detailQuery = filterQuery.toString();
                     return (
-                      <Link className="memory-card" href={`/memories/${memory.id}${detailQuery ? `?from=${encodeURIComponent(`/memories?${detailQuery}`)}` : ""}`} key={memory.id}>
-                        {memory.type === "photo" && memory.mediaPath ? <div className="memory-card-media"><img src={`/api/media/${memory.id}`} alt="" /></div> : <div className={`memory-card-kind memory-card-kind-${memory.type}`}><span>{memory.type}</span></div>}
-                        <div className="memory-card-content"><p>{memory.capturedAt.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</p><h2>{memory.title}</h2>{memory.body ? <span>{memory.body}</span> : null}{tags.length ? <div className="memory-tags">{tags.slice(0, 4).map((tagItem) => <small key={tagItem}>{tagItem}</small>)}</div> : null}</div>
+                      <Link className={`memory-card memory-card-${memory.type}`} href={`/memories/${memory.id}${detailQuery ? `?from=${encodeURIComponent(`/memories?${detailQuery}`)}` : ""}`} key={memory.id}>
+                        {memory.type === "photo" && memory.mediaPath ? (
+                          <div className="memory-card-media"><img src={`/api/media/${memory.id}`} alt="" loading="lazy" /></div>
+                        ) : memory.type === "video" && memory.mediaPath ? (
+                          <div className="memory-card-media memory-card-video">
+                            <video src={`/api/media/${memory.id}`} muted playsInline preload="metadata" aria-hidden="true" />
+                            <span className="memory-video-play"><Play aria-hidden="true" size={17} fill="currentColor" /></span>
+                          </div>
+                        ) : (
+                          <div className={`memory-card-kind memory-card-kind-${memory.type}`}>
+                            {memory.type === "voice" ? <Mic2 aria-hidden="true" size={25} /> : <FileText aria-hidden="true" size={25} />}
+                            <span>{memory.type}</span>
+                          </div>
+                        )}
+                        <div className="memory-card-content">
+                          <p>{memory.capturedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</p>
+                          <h2>{memory.title}</h2>
+                        </div>
                       </Link>
                     );
                   })}

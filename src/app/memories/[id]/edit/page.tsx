@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 
+import { AiAssistedTextarea } from "@/components/ai-assisted-textarea";
 import { AppShell } from "@/components/app-shell";
 import { requireUser } from "@/lib/auth";
 import { updateMemory } from "@/lib/memory-actions";
@@ -36,7 +37,7 @@ export default async function EditMemoryPage({ params, searchParams }: EditMemor
           {error ? <p className="form-alert" role="alert">{error}</p> : null}
           <div className="field"><label className="field-label" htmlFor="title">Title</label><input className="field-input" id="title" name="title" required minLength={2} maxLength={120} defaultValue={memory.title} /></div>
           <div className="field"><label className="field-label" htmlFor="capturedAt">Memory date</label><input className="field-input" id="capturedAt" name="capturedAt" type="date" required max={new Date().toISOString().slice(0, 10)} defaultValue={memory.capturedAt.toISOString().slice(0, 10)} /></div>
-          <div className="field"><label className="field-label" htmlFor="body">{memory.type === "written" ? "Your story" : "Personal note"} <span>(optional)</span></label><textarea className={`field-input memory-textarea${memory.type === "written" ? " memory-story-editor" : ""}`} id="body" name="body" maxLength={10000} defaultValue={memory.body} /></div>
+          <div className="field"><label className="field-label" htmlFor="body">{memory.type === "written" ? "Your story" : "Personal note"} <span>(optional)</span></label><AiAssistedTextarea context="memory" className={`field-input memory-textarea${memory.type === "written" ? " memory-story-editor" : ""}`} id="body" name="body" maxLength={10000} defaultValue={memory.body} subjectFieldId="title" memoryType={memory.type === "photo" || memory.type === "video" || memory.type === "voice" || memory.type === "written" ? memory.type : undefined} /></div>
           <div className="field"><label className="field-label" htmlFor="tags">Tags <span>(optional)</span></label><input className="field-input" id="tags" name="tags" maxLength={400} defaultValue={tags.join(", ")} /></div>
           {milestones.length ? (
             <div className="field"><label className="field-label" htmlFor="milestoneId">Milestone <span>(optional)</span></label><select className="field-input" id="milestoneId" name="milestoneId" defaultValue={memory.milestoneId ?? ""}><option value="">No milestone</option>{milestones.map((milestone) => <option key={milestone.id} value={milestone.id}>{milestone.title}</option>)}</select></div>

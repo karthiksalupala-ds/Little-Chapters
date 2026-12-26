@@ -77,20 +77,23 @@ network or a generic photo-management dashboard.
 - Photo, video, voice and written memories
 - Private media retrieval through authenticated routes
 - Memory creation, editing, viewing and deletion
-- Month/year timeline grouping, search and filters
+- Compact, responsive photo/video timeline grouped by month and year, with search and filters
 - Milestone creation, editing, completion and reopening
 - In-app milestone reminder states
 - Real dashboard counts and recent memories
+- Sarvam-powered writing suggestions for memory, child-profile and milestone notes
+- In-browser voice-note recording with playback preview before saving
+- Floating Little Chapters AI companion for memory prompts and app help
 - Saaras v4 voice transcription
 - Sarvam 105B memory organisation and story drafts
-- Bulbul v4 Flash narration for approved story drafts
+- Birthday Story Studio drafts built from up to eight approved memories
+- Parent editing and explicit approval before story narration
+- Five selectable Bulbul v4 Flash narration voices for approved stories, with regeneration for voice comparison
 - Responsive, warm editorial UI
 
 ### Planned
 
-- Birthday Story Studio
 - Family invitations and contributor permissions
-- Parent approval workflows
 - Persistent cloud object storage
 - Managed production database
 - Deployment and export/data controls
@@ -107,7 +110,7 @@ network or a generic photo-management dashboard.
 | 6 | Chronological timeline and filters | Complete |
 | 7 | Milestones and in-app reminders | Complete |
 | 8 | Saaras, Sarvam 105B and Bulbul | Complete |
-| 9 | Birthday Story Studio | Planned |
+| 9 | Birthday Story Studio | Complete |
 | 10 | Family sharing and deployment | Planned |
 
 ---
@@ -135,10 +138,13 @@ flowchart LR
     Auth --> Dashboard[Dashboard]
     Dashboard --> Children[Child Profiles]
     Dashboard --> Timeline[Memory Timeline]
+    Dashboard --> Stories[Birthday Story Studio]
     Children --> Memories[Memories]
     Timeline --> Memories
+    Memories --> Stories
     Memories --> PrivateMedia[Private Local Media]
     Memories --> AI[Server-only Sarvam Routes]
+    Stories --> AI
     AI --> Saaras[Saaras v4]
     AI --> Sarvam[Sarvam 105B]
     AI --> Bulbul[Bulbul v4 Flash]
@@ -157,6 +163,8 @@ flowchart LR
 | `/memories` | Chronological timeline |
 | `/memories/new` | Add a memory |
 | `/milestones` | Upcoming and completed milestones |
+| `/stories` | Create a birthday story from selected memories |
+| `/stories/[storyId]` | Review, edit, approve and narrate a story |
 
 ---
 
@@ -167,8 +175,12 @@ Phase 8 currently provides server-only integrations:
 | Product | Model | Purpose |
 |---|---|---|
 | Saaras | `saaras:v4` | Transcribe parent voice memories |
-| Sarvam 105B | `sarvam-105b` | Suggest titles/tags and generate story drafts |
+| Sarvam 105B | `sarvam-105b` | Suggest titles/tags and draft single- or multi-memory stories |
 | Bulbul | `bulbul:v4-flash` | Narrate approved story text |
+
+Approved stories can be narrated in English (India) with five selectable Bulbul
+voices: Simran, Aditi, Chandrika, Shubh (gentle), and Sarang. Change the voice
+and regenerate to compare; the selected voice is saved with the story.
 
 The API key is read only from `SARVAM_API_KEY` in server code.
 No provider key is exposed to the browser.
@@ -260,7 +272,7 @@ npm.cmd run build
 - bcrypt password hashing
 - Signed HttpOnly session cookies
 - Zod server-side validation
-- Parent ownership checks on child, memory and milestone operations
+- Parent ownership checks on child, memory, milestone and story operations
 - Ownership-checked media and AI routes
 - Private files outside `public/`
 - Safe generated filenames
@@ -271,7 +283,6 @@ npm.cmd run build
 
 ## Roadmap
 
-- [ ] Birthday Story Studio
 - [ ] Family invitations and roles
 - [ ] Contributor memory approval
 - [ ] Privacy and data export controls
@@ -283,6 +294,7 @@ npm.cmd run build
 
 ## Demo Assets
 
+- [15-second system workflow demo](video-deliverables/system-demo/Little-Chapters-System-Demo-15s.mp4)
 - [Animated product preview](public/little-chapters-finale.gif)
 - [Family memory visual 1](public/images/memory-01.jpg)
 - [Family memory visual 2](public/images/memory-02.jpg)

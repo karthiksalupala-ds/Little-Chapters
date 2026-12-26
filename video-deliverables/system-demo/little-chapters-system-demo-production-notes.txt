@@ -1,0 +1,10 @@
+Little Chapters — System Demo
+
+Production notes
+- 15-second, English-language product explainer; final master: 1920x1080, 16:9, MP4.
+- Screen footage is a direct recording of the running Little Chapters website: family home, private memories timeline, memory detail, story library, approved story and narration player.
+- Demonstration content (Demo Parent, Mira, “A day at the park”) is synthetic test data, not a real family’s information.
+- The narration is one continuous 12.846-second Sarvam Bulbul-generated WAV; it is not assembled from voice clips.
+- English captions are provided as an SRT sidecar and burned into the MP4.
+- No stock footage, generated images, music or sound effects were used; no external media assets require licensing.
+- The story shown is marked parent-approved in the product and is linked to the displayed memory. The short video does not claim that the Studio selection screen creates the already-existing story during recording.

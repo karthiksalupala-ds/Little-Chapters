@@ -4,10 +4,11 @@ import Link from "next/link";
 import { Flag, House, Image as ImageIcon, LogOut, Sparkles, Users } from "lucide-react";
 
 import { logoutAction } from "@/app/(auth)/actions";
+import { AiCompanion } from "@/components/ai-companion";
 import { Brand } from "@/components/brand";
 
 type AppShellProps = {
-  active: "home" | "begin" | "profiles" | "memories" | "milestones";
+  active: "home" | "begin" | "profiles" | "memories" | "milestones" | "stories";
   children: ReactNode;
   userName: string;
 };
@@ -23,7 +24,7 @@ export function AppShell({ active, children, userName }: AppShellProps) {
           <Link className={`nav-link${active === "profiles" ? " nav-link-active" : ""}`} href="/children"><Users size={18} />Profiles</Link>
           <Link className={`nav-link${active === "memories" ? " nav-link-active" : ""}`} href="/memories"><ImageIcon size={18} />Memories</Link>
           <Link className={`nav-link${active === "milestones" ? " nav-link-active" : ""}`} href="/milestones"><Flag size={18} />Milestones</Link>
-          <span className="nav-muted"><Sparkles size={18} />Stories soon</span>
+          <Link className={`nav-link${active === "stories" ? " nav-link-active" : ""}`} href="/stories"><Sparkles size={18} />Stories</Link>
         </nav>
         <div className="sidebar-note"><strong>Private by default</strong>Only you can begin and manage your family&apos;s story.</div>
       </aside>
@@ -34,6 +35,7 @@ export function AppShell({ active, children, userName }: AppShellProps) {
         </header>
         <main className="app-content">{children}</main>
       </div>
+      <AiCompanion />
     </div>
   );
 }

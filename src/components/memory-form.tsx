@@ -3,7 +3,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { FileAudio, FileVideo, Image as ImageIcon, Mic, Upload } from "lucide-react";
+import { FileAudio, FileVideo, Image as ImageIcon, Mic, Square, Upload } from "lucide-react";
+
+import { AiAssistedTextarea } from "@/components/ai-assisted-textarea";
 
 type MemoryFormProps = {
   profiles: Array<{ id: string; name: string }>;
@@ -18,9 +20,23 @@ const memoryTypes = [
   { value: "written", label: "Written", icon: FileAudio, accept: "" },
 ] as const;
 
+const MAX_RECORDING_SECONDS = 5 * 60;
+
+function formatRecordingTime(seconds: number) {
+  return `${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
+}
+
 export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordingChunksRef = useRef<Blob[]>([]);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recordingTimerRef = useRef<number | null>(null);
+  const recordingStartedAtRef = useRef<number | null>(null);
+  const recordingRequestRef = useRef(0);
+  const recordingFailedRef = useRef(false);
+  const [childId, setChildId] = useState(defaultChildId ?? profiles[0]?.id ?? "");
   const [type, setType] = useState<(typeof memoryTypes)[number]["value"]>("photo");
   const [fileName, setFileName] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
@@ -28,6 +44,9 @@ export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormP
   const [progress, setProgress] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [isRecording, setIsRecording] = useState(false);
+  const [isStartingRecording, setIsStartingRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
 
   const activeType = memoryTypes.find((item) => item.value === type) ?? memoryTypes[0];
 
@@ -35,25 +54,163 @@ export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormP
     if (previewUrl) URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
 
+  useEffect(() => () => {
+    recordingRequestRef.current += 1;
+    if (recordingTimerRef.current !== null) window.clearInterval(recordingTimerRef.current);
+    if (recorderRef.current) {
+      recorderRef.current.ondataavailable = null;
+      recorderRef.current.onstop = null;
+      recorderRef.current.onerror = null;
+      if (recorderRef.current.state === "recording") recorderRef.current.stop();
+    }
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
+  function clearRecordingTimer() {
+    if (recordingTimerRef.current !== null) {
+      window.clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+  }
+
+  function releaseMicrophone() {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+  }
+
   function selectFile(file: File | undefined) {
     if (!file) return;
     setFileName(file.name);
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(type === "photo" || type === "video" ? URL.createObjectURL(file) : "");
+    setPreviewUrl(type === "written" ? "" : URL.createObjectURL(file));
   }
 
   function changeType(nextType: (typeof memoryTypes)[number]["value"]) {
     setType(nextType);
     setFileName("");
-    setPreviewUrl((current) => {
-      if (current) URL.revokeObjectURL(current);
-      return "";
-    });
+    setPreviewUrl("");
+    setError("");
     if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function stopRecording() {
+    const recorder = recorderRef.current;
+    if (recorder?.state === "recording") recorder.stop();
+  }
+
+  async function startRecording() {
+    if (isRecording || isStartingRecording) return;
+    setError("");
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError("Voice recording is not supported in this browser. Choose an audio file instead.");
+      return;
+    }
+
+    const requestId = ++recordingRequestRef.current;
+    setIsStartingRecording(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (requestId !== recordingRequestRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      const mimeTypes = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      const mimeType = mimeTypes.find((candidate) => MediaRecorder.isTypeSupported(candidate));
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      streamRef.current = stream;
+      recorderRef.current = recorder;
+      recordingChunksRef.current = [];
+      recordingFailedRef.current = false;
+
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) recordingChunksRef.current.push(event.data);
+      };
+      recorder.onstop = () => {
+        clearRecordingTimer();
+        releaseMicrophone();
+        recorderRef.current = null;
+        setIsRecording(false);
+        setRecordingSeconds(0);
+
+        if (recordingFailedRef.current) {
+          recordingFailedRef.current = false;
+          return;
+        }
+
+        const recordedMime = recorder.mimeType.split(";")[0].toLowerCase();
+        const extensions: Record<string, string> = {
+          "audio/webm": "webm",
+          "audio/mp4": "m4a",
+          "audio/ogg": "ogg",
+          "audio/wav": "wav",
+          "audio/mpeg": "mp3",
+        };
+        const extension = extensions[recordedMime];
+        if (!extension || recordingChunksRef.current.length === 0) {
+          setError("No voice note was captured. Please try recording again.");
+          return;
+        }
+
+        const file = new File(recordingChunksRef.current, `voice-note-${Date.now()}.${extension}`, { type: recordedMime });
+        recordingChunksRef.current = [];
+        if (file.size > 25 * 1024 * 1024) {
+          setError("This recording exceeds the 25 MB limit. Try a shorter voice note.");
+          return;
+        }
+
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        if (fileInputRef.current) fileInputRef.current.files = transfer.files;
+        selectFile(file);
+      };
+      recorder.onerror = () => {
+        recordingFailedRef.current = true;
+        setError("The recording was interrupted. Please try again.");
+        if (recorder.state === "recording") recorder.stop();
+        else {
+          clearRecordingTimer();
+          releaseMicrophone();
+          recorderRef.current = null;
+          setIsRecording(false);
+        }
+      };
+
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      setFileName("");
+      setPreviewUrl("");
+      setRecordingSeconds(0);
+      recordingStartedAtRef.current = Date.now();
+      recorder.start(1000);
+      setIsStartingRecording(false);
+      setIsRecording(true);
+      recordingTimerRef.current = window.setInterval(() => {
+        const startedAt = recordingStartedAtRef.current;
+        if (startedAt === null) return;
+        const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+        setRecordingSeconds(elapsed);
+        if (elapsed >= MAX_RECORDING_SECONDS) {
+          setError("Recording stopped at the five-minute limit.");
+          stopRecording();
+        }
+      }, 250);
+    } catch (caught) {
+      if (requestId !== recordingRequestRef.current) return;
+      clearRecordingTimer();
+      releaseMicrophone();
+      recorderRef.current = null;
+      setIsStartingRecording(false);
+      setIsRecording(false);
+      setError(caught instanceof Error && caught.name === "NotAllowedError"
+        ? "Allow microphone access in your browser to record a voice memory."
+        : "The microphone could not start. Choose an audio file or try again.");
+    }
   }
 
   function submitMemory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isRecording || isStartingRecording) {
+      setError("Stop the recording before saving this memory.");
+      return;
+    }
     setError("");
     setProgress(0);
     setUploading(true);
@@ -86,7 +243,7 @@ export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormP
   return (
     <form className="memory-form" onSubmit={submitMemory}>
       {error ? <p className="form-alert" role="alert">{error}</p> : null}
-      <fieldset className="memory-type-picker">
+      <fieldset className="memory-type-picker" disabled={isRecording || isStartingRecording}>
         <legend>Memory type</legend>
         <div>
           {memoryTypes.map((item) => {
@@ -104,7 +261,7 @@ export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormP
       <div className="memory-form-grid">
         <div className="field">
           <label className="field-label" htmlFor="childId">Child profile</label>
-          <select className="field-input" id="childId" name="childId" required defaultValue={defaultChildId ?? profiles[0]?.id ?? ""}>
+          <select className="field-input" id="childId" name="childId" required value={childId} onChange={(event) => setChildId(event.target.value)}>
             {profiles.map((child) => <option key={child.id} value={child.id}>{child.name}</option>)}
           </select>
         </div>
@@ -120,7 +277,18 @@ export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormP
       </div>
       <div className="field">
         <label className="field-label" htmlFor="body">{type === "written" ? "Your story" : "Personal note"} <span>(optional)</span></label>
-        <textarea className={`field-input memory-textarea${type === "written" ? " memory-story-editor" : ""}`} id="body" name="body" maxLength={10000} required={type === "written"} placeholder={type === "written" ? "Write this memory exactly as you remember it..." : "Add the feeling, detail or little note behind this moment..."} />
+        <AiAssistedTextarea
+          context="memory"
+          id="body"
+          name="body"
+          className={`field-input memory-textarea${type === "written" ? " memory-story-editor" : ""}`}
+          maxLength={10000}
+          required={type === "written"}
+          placeholder={type === "written" ? "Write this memory exactly as you remember it..." : "Add the feeling, detail or little note behind this moment..."}
+          subjectFieldId="title"
+          memoryType={type}
+          disabled={uploading || isRecording || isStartingRecording}
+        />
       </div>
 
       {type !== "written" ? (
@@ -143,10 +311,19 @@ export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormP
           <input ref={fileInputRef} id="media" name="media" type="file" accept={activeType.accept} required onChange={(event) => selectFile(event.target.files?.[0])} />
           {previewUrl && type === "photo" ? <img className="memory-file-preview" src={previewUrl} alt="Selected photo preview" /> : null}
           {previewUrl && type === "video" ? <video className="memory-file-preview" src={previewUrl} muted controls /> : null}
+          {previewUrl && type === "voice" ? <audio className="memory-file-preview memory-audio-preview" src={previewUrl} controls preload="metadata" aria-label="Voice note preview" /> : null}
           <Upload aria-hidden="true" size={24} />
-          <strong>{fileName || `Choose or drop a ${type} file`}</strong>
-          <span>{type === "photo" ? "JPG, PNG or WebP · 25 MB maximum" : type === "video" ? "MP4, WebM or MOV · 200 MB maximum" : "MP3, M4A, WAV, WebM or OGG · 25 MB maximum"}</span>
-          <button type="button" onClick={() => fileInputRef.current?.click()}>Browse files</button>
+          <strong>{isRecording ? "Recording your voice note" : fileName || (type === "voice" ? "Record a voice note or choose an audio file" : `Choose or drop a ${type} file`)}</strong>
+          {isRecording ? <span className="voice-recording-status" role="status"><i aria-hidden="true" />Recording · {formatRecordingTime(recordingSeconds)} / 05:00</span> : null}
+          {!isRecording ? <span>{type === "photo" ? "JPG, PNG or WebP · 25 MB maximum" : type === "video" ? "MP4, WebM or MOV · 200 MB maximum" : "MP3, M4A, WAV, WebM or OGG · 25 MB maximum"}</span> : null}
+          {type === "voice" ? (
+            <div className="voice-recorder-actions">
+              {isRecording
+                ? <button className="voice-record-button voice-record-button-stop" type="button" onClick={stopRecording}><Square aria-hidden="true" size={15} fill="currentColor" />Stop recording</button>
+                : <button className="voice-record-button" type="button" disabled={uploading || isStartingRecording} onClick={() => void startRecording()}><Mic aria-hidden="true" size={16} />{isStartingRecording ? "Starting microphone..." : fileName ? "Record again" : "Record voice note"}</button>}
+              <button className="voice-browse-button" type="button" disabled={isRecording || isStartingRecording} onClick={() => fileInputRef.current?.click()}>Choose audio file</button>
+            </div>
+          ) : <button type="button" onClick={() => fileInputRef.current?.click()}>Browse files</button>}
         </div>
       ) : null}
 
@@ -165,7 +342,7 @@ export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormP
       ) : null}
 
       {uploading ? <div className="memory-upload-progress" role="status"><span style={{ width: `${progress}%` }} /><p>Uploading securely · {progress}%</p></div> : null}
-      <button className="button button-primary memory-submit" disabled={uploading} type="submit">{uploading ? "Saving memory..." : "Save memory"}</button>
+      <button className="button button-primary memory-submit" disabled={uploading || isRecording || isStartingRecording} type="submit">{uploading ? "Saving memory..." : "Save memory"}</button>
     </form>
   );
 }

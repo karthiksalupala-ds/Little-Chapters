@@ -14,13 +14,13 @@ model User {
   passwordHash String
   createdAt    DateTime @default(now())
 
-  ownedChildren     Child[]            @relation("ChildOwner")
-  memories          Memory[]
-  memberships       FamilyMembership[]
-  invitesSent       FamilyInvite[]     @relation("InviteSender")
-  assistantThreads  AssistantMessage[]
-  dismissedAlerts   DismissedAlert[]
-  stories           Story[]
+  ownedChildren    Child[]            @relation("ChildOwner")
+  memories         Memory[]
+  memberships      FamilyMembership[]
+  invitesSent      FamilyInvite[]     @relation("InviteSender")
+  assistantThreads AssistantMessage[]
+  dismissedAlerts  DismissedAlert[]
+  stories          Story[]
 }
 
 model Child {
@@ -33,36 +33,36 @@ model Child {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  owner        User                @relation("ChildOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  memories     Memory[]
-  milestones   Milestone[]
-  memberships  FamilyMembership[]
-  invites      FamilyInvite[]
-  stories      Story[]
-  alerts       DismissedAlert[]
+  owner       User               @relation("ChildOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  memories    Memory[]
+  milestones  Milestone[]
+  memberships FamilyMembership[]
+  invites     FamilyInvite[]
+  stories     Story[]
+  alerts      DismissedAlert[]
 }
 
 model Memory {
-  id                  String   @id @default(cuid())
-  childId             String
-  createdById         String
-  type                String
-  title               String
-  body                String   @default("")
-  capturedAt          DateTime
-  tags                String   @default("[]")
-  category            String   @default("everyday")
-  milestoneId         String?
-  mediaPath           String?
-  mediaMime           String?
-  transcript          String?
-  transcriptLanguage  String?
-  aiStatus            String?
-  aiError             String?
-  status              String   @default("approved")
-  reviewNote          String?
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  childId            String
+  createdById        String
+  type               String
+  title              String
+  body               String   @default("")
+  capturedAt         DateTime
+  tags               String   @default("[]")
+  category           String   @default("everyday")
+  milestoneId        String?
+  mediaPath          String?
+  mediaMime          String?
+  transcript         String?
+  transcriptLanguage String?
+  aiStatus           String?
+  aiError            String?
+  status             String   @default("approved")
+  reviewNote         String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   child     Child      @relation(fields: [childId], references: [id], onDelete: Cascade)
   createdBy User       @relation(fields: [createdById], references: [id], onDelete: Cascade)
@@ -74,19 +74,19 @@ model Memory {
 }
 
 model Milestone {
-  id                 String    @id @default(cuid())
-  childId            String
-  title              String
-  category           String
-  source             String    @default("custom")
-  expectedAgeMonths  Int?
-  scheduledOn        DateTime?
-  completedOn        DateTime?
-  remindAt           DateTime?
-  status             String    @default("upcoming")
-  notes              String    @default("")
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  id                String    @id @default(cuid())
+  childId           String
+  title             String
+  category          String
+  source            String    @default("custom")
+  expectedAgeMonths Int?
+  scheduledOn       DateTime?
+  completedOn       DateTime?
+  remindAt          DateTime?
+  status            String    @default("upcoming")
+  notes             String    @default("")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   child    Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
   memories Memory[]
@@ -108,38 +108,39 @@ model FamilyMembership {
 }
 
 model FamilyInvite {
-  id        String    @id @default(cuid())
-  childId   String
-  email     String
-  role      String
-  code      String    @unique
+  id          String    @id @default(cuid())
+  childId     String
+  email       String
+  role        String
+  code        String    @unique
   createdById String
-  expiresAt DateTime
-  acceptedAt DateTime?
-  createdAt DateTime  @default(now())
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  createdAt   DateTime  @default(now())
 
   child     Child @relation(fields: [childId], references: [id], onDelete: Cascade)
   createdBy User  @relation("InviteSender", fields: [createdById], references: [id], onDelete: Cascade)
 }
 
 model Story {
-  id            String   @id @default(cuid())
-  childId       String
-  createdById   String
-  title         String
-  ageLabel      String
-  body          String
-  captions      String   @default("[]")
-  memoryIds     String   @default("[]")
-  languageCode  String   @default("en-IN")
-  translatedBody String?
-  audioPath     String?
-  draftStatus   String    @default("draft")
-  providerModel String?
-  narrationStatus String?
-  approvedAt    DateTime?
-  consentGiven  Boolean  @default(false)
-  createdAt     DateTime @default(now())
+  id               String    @id @default(cuid())
+  childId          String
+  createdById      String
+  title            String
+  ageLabel         String
+  body             String
+  captions         String    @default("[]")
+  memoryIds        String    @default("[]")
+  languageCode     String    @default("en-IN")
+  translatedBody   String?
+  audioPath        String?
+  narrationSpeaker String    @default("simran_en_narration")
+  draftStatus      String    @default("draft")
+  providerModel    String?
+  narrationStatus  String?
+  approvedAt       DateTime?
+  consentGiven     Boolean   @default(false)
+  createdAt        DateTime  @default(now())
 
   child     Child @relation(fields: [childId], references: [id], onDelete: Cascade)
   createdBy User  @relation(fields: [createdById], references: [id], onDelete: Cascade)

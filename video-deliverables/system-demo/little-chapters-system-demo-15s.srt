@@ -1,0 +1,15 @@
+1
+00:00:00,250 --> 00:00:03,680
+Little Chapters is a private home for childhood memories.
+
+2
+00:00:03,680 --> 00:00:07,550
+Save photos, videos, voice notes, or written moments in one timeline.
+
+3
+00:00:07,550 --> 00:00:10,570
+Choose a memory, review and approve its AI story,
+
+4
+00:00:10,570 --> 00:00:13,100
+then listen to Bulbul narrate it.
