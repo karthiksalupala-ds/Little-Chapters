@@ -18,8 +18,8 @@ async function copyDemoAsset(source, target, directory) {
 }
 
 async function seedDemo() {
-  if (process.env.NODE_ENV === "production" && process.env.DEMO_SEED_ENABLED !== "true") {
-    throw new Error("Demo seed blocked in production. Set DEMO_SEED_ENABLED=true only for a dedicated demo database.");
+  if (process.env.DEMO_SEED_ENABLED !== "true") {
+    throw new Error("Demo seed blocked. Set DEMO_SEED_ENABLED=true only for a dedicated demo database.");
   }
 
   const passwordHash = await bcrypt.hash(demoPassword, 12);

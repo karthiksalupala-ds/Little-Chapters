@@ -6,11 +6,11 @@
     "seed": "node prisma/seed-demo.mjs"
   },
   "scripts": {
-    "predev": "npm run demo:seed",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "db:migrate:deploy": "prisma migrate deploy",
     "demo:seed": "prisma db seed"
   },
   "dependencies": {

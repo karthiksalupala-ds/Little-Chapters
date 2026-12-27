@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: little-chapters
+    runtime: node
+    region: singapore
+    plan: 0.5c-512mb
+    branch: main
+    buildCommand: npm ci --include=dev && npx prisma generate --schema prisma/schema.prisma && npm run build
+    startCommand: npm run db:migrate:deploy && npm run start
+    healthCheckPath: /
+    disk:
+      name: little-chapters-data
+      mountPath: /opt/render/project/src/storage
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        value: file:/opt/render/project/src/storage/little-chapters.db
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: SARVAM_API_KEY
+        sync: false
