@@ -1,8 +1,0 @@
-.git
-.next
-node_modules
-storage
-*.db
-*.db-journal
-.env*
-public/uploads

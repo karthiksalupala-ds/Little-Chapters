@@ -31,10 +31,9 @@ The product is intentionally designed as a quiet family archive, not a social
 network or a generic photo-management dashboard.
 
 > [!NOTE]
-> The Railway setup below is a single-instance hackathon deployment using a
-> persistent volume for SQLite and private media. It is not a horizontally
-> scalable production architecture; managed database and object storage remain
-> future work.
+> This repository currently uses local SQLite and filesystem storage. It is
+> not ready for a serverless deployment until its database and private media
+> are moved to persistent managed services.
 
 ---
 
@@ -221,11 +220,10 @@ Public access
   Ownership-checked API routes only
 ```
 
-For the single-instance Railway deployment, the persistent volume is mounted
-at the app's existing `storage/` directory, so SQLite and private uploads
-survive restarts and deploys. Keep one service instance; volumes cannot be
-shared across instances. Move media to object storage and SQLite to managed
-infrastructure before scaling beyond this setup.
+SQLite and private media currently live on the local filesystem. Serverless
+hosts do not preserve those files across invocations or deployments. A public
+deployment needs a managed database and private object storage, or a host with
+a persistent disk.
 
 ---
 
@@ -297,33 +295,14 @@ require `SARVAM_API_KEY` in `.env`. Seeding is blocked unless
 hackathon/demo database; never seed the shared demo account into a database
 containing real family data.
 
-### Deploy to Railway
+### Deployment requirements
 
-The included [Dockerfile](Dockerfile) builds and starts the app on Railway.
-Railway's Free plan currently includes one 0.5 GB persistent volume and $5 of
-monthly usage; services sleep when idle and stop if the allowance is exhausted.
-Check Railway's [current plan details](https://railway.com/pricing) before
-deploying.
-
-1. Open [Railway](https://railway.com/new), create a project from the GitHub
-   repository, and deploy its service.
-2. Before relying on it, attach a volume at `/app/storage` and keep the service
-   to one replica.
-3. Set these service variables and redeploy:
-   - `DATABASE_URL=file:/app/storage/little-chapters.db`
-   - `AUTH_SECRET` to a new secret generated locally with
-     `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
-   - `SARVAM_API_KEY` to the key from your local `.env`; enter it only in
-     Railway's variables UI, never in GitHub or chat
-   - `DEMO_SEED_ENABLED=true` only for a dedicated fictional hackathon demo
-4. Generate a public domain in the service's Networking settings.
-
-The production start command applies database migrations. If the demo-seed
-flag is enabled, the fictional sample family is seeded only when the database
-has no users, so later restarts do not overwrite edited demo records. The demo
-credentials are public; never seed them into a database containing real family
-data. The Free plan can sleep and its volume is limited to 0.5 GB, so this is a
-hackathon demo setup rather than a multi-user production launch.
+The current app must not be deployed to a serverless host unchanged: SQLite
+and uploaded media are local files and would not persist reliably. Before
+launch, migrate the database to managed persistence and store private media in
+durable object storage while keeping ownership-checked access. The hackathon
+demo account is public and should only be seeded into a dedicated fictional
+demo environment.
 
 ---
 
