@@ -5,6 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { MemoryForm } from "@/components/memory-form";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getMediaStorageMode } from "@/lib/vercel-blob-storage";
 
 export const instant = false;
 
@@ -32,7 +33,7 @@ export default async function NewMemoryPage({ searchParams }: NewMemoryPageProps
   return (
     <AppShell active="memories" userName={user.name}>
       <header className="profile-detail-heading"><div><p className="eyebrow">Add a memory</p><h1 className="display">Keep this moment.</h1></div><Link className="button button-secondary" href="/memories"><ArrowLeft aria-hidden="true" size={16} />Back to memories</Link></header>
-      <section className="memory-form-card"><MemoryForm profiles={children} defaultChildId={childId} milestones={milestones} /></section>
+      <section className="memory-form-card"><MemoryForm profiles={children} defaultChildId={childId} milestones={milestones} userId={user.id} storageMode={getMediaStorageMode()} /></section>
     </AppShell>
   );
 }

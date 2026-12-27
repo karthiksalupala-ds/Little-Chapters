@@ -1,45 +1,35 @@
 import "server-only";
 
+import { createReadStream } from "node:fs";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { Readable } from "node:stream";
 
-export type MemoryMediaType = "photo" | "video" | "voice";
+import { deletePrivateBlob, getPrivateBlob } from "@/lib/vercel-blob-storage";
+import { isUserPrivateMediaPath, MEMORY_LIMITS, mediaExtension, mediaNameMatches, type MemoryMediaType } from "@/lib/media-rules";
+
+export { MEMORY_LIMITS, mediaExtension, mediaNameMatches };
+export type { MemoryMediaType };
 
 const MEMORY_MEDIA_ROOT = path.join(process.cwd(), "storage", "memories");
 
-export const MEMORY_LIMITS: Record<MemoryMediaType, number> = {
-  photo: 25 * 1024 * 1024,
-  video: 200 * 1024 * 1024,
-  voice: 25 * 1024 * 1024,
-};
-
-export function mediaExtension(type: MemoryMediaType, mime: string) {
-  const map: Record<MemoryMediaType, Record<string, string>> = {
-    photo: { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" },
-    video: { "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" },
-    voice: { "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/wav": "wav", "audio/webm": "webm", "audio/ogg": "ogg" },
-  };
-  return map[type][mime] ?? null;
-}
-
-export function mediaNameMatches(type: MemoryMediaType, mime: string, filename: string) {
-  const extension = mediaExtension(type, mime);
-  if (!extension) return false;
-  const nameExtension = path.extname(filename).toLowerCase();
-  const allowedExtensions: Record<string, string[]> = {
-    jpg: [".jpg", ".jpeg"],
-    png: [".png"],
-    webp: [".webp"],
-    mp4: [".mp4", ".m4v"],
-    webm: [".webm"],
-    mov: [".mov"],
-    mp3: [".mp3"],
-    m4a: [".m4a", ".mp4"],
-    wav: [".wav"],
-    ogg: [".ogg", ".oga"],
-  };
-  return allowedExtensions[extension]?.includes(nameExtension) ?? false;
+async function* streamChunks(stream: ReadableStream<Uint8Array<ArrayBufferLike>>) {
+  const reader = stream.getReader();
+  let complete = false;
+  try {
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) {
+        complete = true;
+        return;
+      }
+      yield Buffer.from(chunk.value);
+    }
+  } finally {
+    if (!complete) await reader.cancel();
+    reader.releaseLock();
+  }
 }
 
 export async function savePrivateMemoryFile(type: MemoryMediaType, file: File) {
@@ -72,8 +62,27 @@ export async function readPrivateMemoryFile(mediaPath: string) {
   }
 }
 
-export async function deletePrivateMemoryFile(mediaPath: string | null) {
+export async function readPrivateMemoryStream(mediaPath: string, userId: string) {
+  if (isUserPrivateMediaPath(mediaPath, userId, "memories")) {
+    const blob = await getPrivateBlob(mediaPath, userId);
+    if (!blob || blob.statusCode !== 200) return null;
+    return { stream: Readable.from(streamChunks(blob.stream)), mime: blob.blob.contentType };
+  }
+
+  const filename = safeMemoryFilename(mediaPath);
+  if (!filename) return null;
+  return {
+    stream: createReadStream(path.join(MEMORY_MEDIA_ROOT, filename)),
+    mime: undefined,
+  };
+}
+
+export async function deletePrivateMemoryFile(mediaPath: string | null, userId: string) {
   if (!mediaPath) return;
+  if (isUserPrivateMediaPath(mediaPath, userId, "memories")) {
+    await deletePrivateBlob(mediaPath, userId, "memories");
+    return;
+  }
   const filename = safeMemoryFilename(mediaPath);
   if (!filename) return;
   await unlink(path.join(MEMORY_MEDIA_ROOT, filename)).catch(() => undefined);

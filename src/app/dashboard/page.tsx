@@ -61,6 +61,14 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   return (
     <AppShell active="home" userName={user.name}>
       <header className="dashboard-heading"><div><p className="eyebrow">Your family home</p><h1 className="display">Good to have you here, {user.name.split(" ")[0]}.</h1></div>{children.length > 1 ? <form className="child-switcher" action="/dashboard" method="get"><label htmlFor="childId">Viewing</label><select id="childId" name="childId" defaultValue={selectedChild.id}>{children.map((child) => <option key={child.id} value={child.id}>{child.name}</option>)}</select><button type="submit">Switch</button></form> : null}</header>
+      {memoryCount === 0 ? (
+        <section aria-labelledby="first-chapter-title" className="empty-state dashboard-memory-empty">
+          <div className="empty-icon"><Heart aria-hidden="true" size={21} /></div>
+          <h2 id="first-chapter-title">What should I do next?</h2>
+          <p>Start {selectedChild.name}&apos;s private timeline with a photo, video, voice note or written memory.</p>
+          <Link className="button button-primary" href={`/memories/new?childId=${selectedChild.id}`}><Plus aria-hidden="true" size={17} />Add your first memory</Link>
+        </section>
+      ) : null}
     <section aria-label="Family overview" className="dashboard-overview">
       <article className="dashboard-stat-card dashboard-stat-card-children">
         <span className="dashboard-stat-icon"><Users aria-hidden="true" size={18} /></span>
@@ -83,14 +91,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         <div><p>Selected child</p><h2 id="selected-child-title">{selectedChild.name}</h2><span>{formatAge(selectedChild.dateOfBirth)} · Born {new Date(`${dateOfBirth}T00:00:00.000Z`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</span></div>
         <Link className="button button-secondary" href={`/children/${selectedChild.id}`}>View profile</Link>
       </section>
-      {memoryCount === 0 ? (
-        <section aria-labelledby="first-chapter-title" className="empty-state dashboard-memory-empty">
-          <div className="empty-icon"><Heart aria-hidden="true" size={21} /></div>
-          <h2 id="first-chapter-title">The first memory is waiting.</h2>
-          <p>{selectedChild.name}&apos;s private timeline is ready for its first photo, video, voice note or written memory.</p>
-          <Link className="button button-primary" href={`/memories/new?childId=${selectedChild.id}`}><Plus aria-hidden="true" size={17} />Add first memory</Link>
-        </section>
-      ) : (
+      {memoryCount > 0 ? (
         <section className="dashboard-memories" aria-labelledby="recent-memories-title">
           <div className="dashboard-memories-heading"><div><p>Memory timeline</p><h2 id="recent-memories-title">{memoryCount} saved {memoryCount === 1 ? "memory" : "memories"}</h2></div><Link className="button button-primary" href={`/memories/new?childId=${selectedChild.id}`}><Plus aria-hidden="true" size={17} />Add memory</Link></div>
           <div className="dashboard-memory-grid">
@@ -103,7 +104,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           </div>
           <Link className="dashboard-view-all" href={`/memories?childId=${selectedChild.id}`}>View full timeline</Link>
         </section>
-      )}
+      ) : null}
       {visibleMilestones.length ? (
         <section className="dashboard-milestones" aria-labelledby="dashboard-milestones-title">
           <div className="dashboard-memories-heading"><div><p>Coming up</p><h2 id="dashboard-milestones-title">Upcoming milestones</h2></div><Link className="button button-secondary" href={`/milestones?childId=${selectedChild.id}`}>View all</Link></div>

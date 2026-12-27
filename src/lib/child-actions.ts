@@ -9,27 +9,35 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { childProfileSchema } from "@/lib/validators/child";
-
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+import { MAX_PROFILE_PHOTO_BYTES, isUserPrivateMediaPath, profilePhotoExtension } from "@/lib/media-rules";
+import { deletePrivateBlob, getMediaStorageMode, verifyPrivateBlobUpload } from "@/lib/vercel-blob-storage";
 
 function formError(pathname: string, message: string): never {
   redirect(`${pathname}?error=${encodeURIComponent(message)}`);
 }
 
-function photoExtension(file: File) {
-  const extensions: Record<string, string> = {
-    "image/jpeg": "jpg",
-    "image/png": "png",
-    "image/webp": "webp",
-  };
-  return extensions[file.type] ?? null;
-}
+async function saveProfilePhoto(file: File | null, formData: FormData, userId: string) {
+  const mode = getMediaStorageMode();
+  const uploadedPath = String(formData.get("photoPath") ?? "");
+  if (mode === "vercel-blob") {
+    if (file && file.size > 0) throw new Error("Profile photos must be uploaded directly to private storage.");
+    if (!uploadedPath) return null;
+    const mime = String(formData.get("photoMime") ?? "");
+    const extension = profilePhotoExtension(mime);
+    const filename = uploadedPath.split("/").at(-1) ?? "";
+    if (!extension || !isUserPrivateMediaPath(uploadedPath, userId, "children") || !filename.endsWith(`.${extension}`)) {
+      throw new Error("The uploaded profile photo is invalid.");
+    }
+    const verified = await verifyPrivateBlobUpload(uploadedPath, userId, "children", mime, MAX_PROFILE_PHOTO_BYTES);
+    if (!verified) throw new Error("The uploaded profile photo is missing or invalid. Please try again.");
+    return verified.pathname;
+  }
 
-async function saveProfilePhoto(file: File | null) {
+  if (uploadedPath) throw new Error("A private storage path cannot be used with local uploads.");
   if (!file || file.size === 0) return null;
-  if (file.size > MAX_PHOTO_BYTES) throw new Error("Profile photo must be 5 MB or smaller.");
+  if (file.size > MAX_PROFILE_PHOTO_BYTES) throw new Error("Profile photo must be 5 MB or smaller.");
 
-  const extension = photoExtension(file);
+  const extension = profilePhotoExtension(file.type);
   if (!extension) throw new Error("Profile photo must be a JPG, PNG or WebP image.");
 
   const uploadDirectory = path.join(process.cwd(), "storage", "children");
@@ -40,8 +48,12 @@ async function saveProfilePhoto(file: File | null) {
   return filename;
 }
 
-async function deleteProfilePhoto(photoPath: string | null) {
+async function deleteProfilePhoto(photoPath: string | null, userId: string) {
   if (!photoPath) return;
+  if (isUserPrivateMediaPath(photoPath, userId, "children")) {
+    await deletePrivateBlob(photoPath, userId, "children");
+    return;
+  }
   const filename = path.basename(photoPath);
   await unlink(path.join(process.cwd(), "storage", "children", filename)).catch(() => undefined);
 }
@@ -56,9 +68,10 @@ export async function createChildProfile(formData: FormData) {
 
   if (!parsed.success) formError("/onboarding", parsed.error.issues[0]?.message ?? "Please check the profile details.");
 
+  let photoPath: string | null = null;
   try {
     const photo = formData.get("photo");
-    const photoPath = await saveProfilePhoto(photo instanceof File ? photo : null);
+    photoPath = await saveProfilePhoto(photo instanceof File ? photo : null, formData, user.id);
 
     await prisma.child.create({
       data: {
@@ -70,6 +83,11 @@ export async function createChildProfile(formData: FormData) {
       },
     });
   } catch (error) {
+    if (photoPath) {
+      await deleteProfilePhoto(photoPath, user.id).catch((cleanupError: unknown) => {
+        console.error("Could not remove an unassigned child profile photo.", cleanupError);
+      });
+    }
     formError("/onboarding", error instanceof Error ? error.message : "We could not save the child profile.");
   }
 
@@ -92,9 +110,10 @@ export async function updateChildProfile(childId: string, formData: FormData) {
   });
   if (!existing) formError("/dashboard", "That child profile could not be found.");
 
+  let newPhotoPath: string | null = null;
   try {
     const photo = formData.get("photo");
-    const newPhotoPath = await saveProfilePhoto(photo instanceof File ? photo : null);
+    newPhotoPath = await saveProfilePhoto(photo instanceof File ? photo : null, formData, user.id);
 
     await prisma.child.update({
       where: { id: existing.id },
@@ -105,10 +124,17 @@ export async function updateChildProfile(childId: string, formData: FormData) {
         ...(newPhotoPath ? { photoPath: newPhotoPath } : {}),
       },
     });
-
-    if (newPhotoPath) await deleteProfilePhoto(existing.photoPath);
   } catch (error) {
+    if (newPhotoPath) {
+      await deleteProfilePhoto(newPhotoPath, user.id).catch((cleanupError: unknown) => {
+        console.error("Could not remove an unassigned replacement profile photo.", cleanupError);
+      });
+    }
     formError(`/children/${childId}/edit`, error instanceof Error ? error.message : "We could not update the child profile.");
+  }
+
+  if (newPhotoPath) {
+    await deleteProfilePhoto(existing.photoPath, user.id);
   }
 
   revalidatePath("/", "layout");

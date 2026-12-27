@@ -1,11 +1,8 @@
 import "server-only";
 
-import { createReadStream } from "node:fs";
-import path from "node:path";
-
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { safeMemoryFilename } from "@/lib/memory-storage";
+import { readPrivateMemoryStream } from "@/lib/memory-storage";
 import { sarvamClient, sarvamErrorMessage } from "@/lib/sarvam";
 
 export async function POST(_request: Request, { params }: { params: Promise<{ memoryId: string }> }) {
@@ -19,13 +16,13 @@ export async function POST(_request: Request, { params }: { params: Promise<{ me
     return Response.json({ error: "Saaras transcription is available only for voice memories." }, { status: 400 });
   }
 
-  const filename = safeMemoryFilename(memory.mediaPath);
-  if (!filename) return Response.json({ error: "The voice file is unavailable." }, { status: 404 });
+  const audio = await readPrivateMemoryStream(memory.mediaPath, user.id);
+  if (!audio) return Response.json({ error: "The voice file is unavailable." }, { status: 404 });
 
   try {
     const client = sarvamClient();
     const response = await client.speechToText.transcribe({
-      file: createReadStream(path.join(process.cwd(), "storage", "memories", filename)),
+      file: audio.stream,
       model: "saaras:v4",
       mode: "transcribe",
       language_code: "unknown",

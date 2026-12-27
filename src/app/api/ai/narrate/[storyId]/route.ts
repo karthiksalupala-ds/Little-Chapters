@@ -7,8 +7,10 @@ import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { isUserPrivateMediaPath } from "@/lib/media-rules";
 import { sarvamClient, sarvamErrorMessage } from "@/lib/sarvam";
 import { STORY_NARRATION_SPEAKERS } from "@/lib/story-voices";
+import { deletePrivateBlob, getMediaStorageMode, savePrivateBlob } from "@/lib/vercel-blob-storage";
 
 const narrationRequestSchema = z.object({
   speaker: z.enum(STORY_NARRATION_SPEAKERS),
@@ -32,7 +34,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ sto
   const parsed = narrationRequestSchema.safeParse(payload);
   if (!parsed.success) return Response.json({ error: "Choose one of the available narration voices." }, { status: 400 });
 
-  let generatedAudioPath: string | null = null;
+  let storageMode: ReturnType<typeof getMediaStorageMode>;
+  try {
+    storageMode = getMediaStorageMode();
+  } catch (error) {
+    console.error("Private story narration storage is not configured.", error);
+    return Response.json({ error: "Private media storage is not configured correctly." }, { status: 500 });
+  }
+
+  let encodedAudio: string | undefined;
   try {
     const client = sarvamClient();
     const response = await client.textToSpeech.convert({
@@ -47,21 +57,43 @@ export async function POST(request: Request, { params }: { params: Promise<{ sto
       enable_preprocessing: true,
       enable_cached_responses: true,
     });
-    const encodedAudio = response.audios[0];
-    if (!encodedAudio) return Response.json({ error: "Bulbul returned no audio." }, { status: 502 });
+    encodedAudio = response.audios[0];
+  } catch (error) {
+    const message = sarvamErrorMessage(error);
+    await prisma.story.update({ where: { id: story.id }, data: { narrationStatus: "failed" } }).catch((updateError: unknown) => {
+      console.error("Could not record a failed narration attempt.", updateError);
+    });
+    return Response.json({ error: message }, { status: 502 });
+  }
+  if (!encodedAudio) return Response.json({ error: "Bulbul returned no audio." }, { status: 502 });
 
+  let generatedAudioPath: string | null = null;
+  try {
     const filename = `${randomUUID()}.wav`;
     const directory = path.join(process.cwd(), "storage", "stories");
-    await mkdir(directory, { recursive: true });
-    generatedAudioPath = path.join(directory, filename);
-    await writeFile(generatedAudioPath, Buffer.from(encodedAudio, "base64"), { mode: 0o600 });
+    const audioPath = storageMode === "vercel-blob"
+      ? `users/${story.createdById}/stories/${story.id}/${filename}`
+      : filename;
+    const audioBytes = Buffer.from(encodedAudio, "base64");
+    if (storageMode === "vercel-blob") {
+      generatedAudioPath = audioPath;
+      await savePrivateBlob(audioPath, audioBytes, "audio/wav");
+    } else {
+      await mkdir(directory, { recursive: true });
+      generatedAudioPath = path.join(directory, filename);
+      await writeFile(generatedAudioPath, audioBytes, { mode: 0o600 });
+    }
 
     await prisma.story.update({
       where: { id: story.id },
-      data: { audioPath: filename, narrationSpeaker: parsed.data.speaker, narrationStatus: "ready" },
+      data: { audioPath, narrationSpeaker: parsed.data.speaker, narrationStatus: "ready" },
     });
     generatedAudioPath = null;
-    if (story.audioPath && path.basename(story.audioPath) === story.audioPath && /^[a-zA-Z0-9._-]+$/.test(story.audioPath)) {
+    if (story.audioPath && isUserPrivateMediaPath(story.audioPath, story.createdById, "stories", story.id)) {
+      await deletePrivateBlob(story.audioPath, story.createdById, "stories", story.id).catch((cleanupError: unknown) => {
+        console.error("Could not remove replaced story narration.", cleanupError);
+      });
+    } else if (story.audioPath && path.basename(story.audioPath) === story.audioPath && /^[a-zA-Z0-9._-]+$/.test(story.audioPath)) {
       await rm(path.join(directory, story.audioPath), { force: true }).catch((cleanupError: unknown) => {
         console.error("Could not remove replaced story narration.", cleanupError);
       });
@@ -69,12 +101,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ sto
     return Response.json({ ready: true, speaker: parsed.data.speaker, audioUrl: `/api/ai/story-audio/${story.id}` });
   } catch (error) {
     if (generatedAudioPath) {
-      await rm(generatedAudioPath, { force: true }).catch((cleanupError: unknown) => {
-        console.error("Could not remove an incomplete story narration.", cleanupError);
-      });
+      if (isUserPrivateMediaPath(generatedAudioPath, story.createdById, "stories", story.id)) {
+        await deletePrivateBlob(generatedAudioPath, story.createdById, "stories", story.id).catch((cleanupError: unknown) => {
+          console.error("Could not remove an incomplete story narration.", cleanupError);
+        });
+      } else {
+        await rm(generatedAudioPath, { force: true }).catch((cleanupError: unknown) => {
+          console.error("Could not remove an incomplete story narration.", cleanupError);
+        });
+      }
     }
-    const message = sarvamErrorMessage(error);
-    await prisma.story.update({ where: { id: story.id }, data: { narrationStatus: "failed" } }).catch(() => undefined);
-    return Response.json({ error: message }, { status: 502 });
+    console.error("Generated narration could not be saved.", error);
+    await prisma.story.update({ where: { id: story.id }, data: { narrationStatus: "failed" } }).catch((updateError: unknown) => {
+      console.error("Could not record a failed narration save.", updateError);
+    });
+    return Response.json({ error: "Narration was generated but could not be saved. Please try again." }, { status: 500 });
   }
 }

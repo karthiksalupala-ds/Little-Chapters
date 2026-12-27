@@ -3,6 +3,7 @@ import "server-only";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readPrivateMemoryFile } from "@/lib/memory-storage";
+import { createPrivateBlobUrl } from "@/lib/vercel-blob-storage";
 
 export async function GET(request: Request, { params }: { params: Promise<{ memoryId: string }> }) {
   const user = await requireUser();
@@ -11,6 +12,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ memo
     where: { id: memoryId, child: { ownerId: user.id } },
   });
   if (!memory?.mediaPath) return new Response("Memory media not found.", { status: 404 });
+
+  if (memory.mediaPath.includes("/")) {
+    const url = await createPrivateBlobUrl(memory.mediaPath, user.id, "memories");
+    if (!url) return new Response("Memory media not found.", { status: 404 });
+    return new Response(null, {
+      status: 307,
+      headers: {
+        Location: url,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
 
   const buffer = await readPrivateMemoryFile(memory.mediaPath);
   if (!buffer) return new Response("Memory media not found.", { status: 404 });

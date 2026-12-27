@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { deletePrivateMemoryFile, mediaNameMatches, savePrivateMemoryFile } from "@/lib/memory-storage";
+import { deletePrivateMemoryFile, savePrivateMemoryFile } from "@/lib/memory-storage";
+import { MEMORY_LIMITS, isPrivateMediaUploadPath, mediaNameMatches } from "@/lib/media-rules";
+import { getMediaStorageMode, verifyPrivateBlobUpload } from "@/lib/vercel-blob-storage";
 import { memorySchema } from "@/lib/validators/memory";
 
 export async function POST(request: Request) {
@@ -48,14 +50,33 @@ export async function POST(request: Request) {
   }
 
   let media: { filename: string; mime: string } | null = null;
+  let mediaAttached = false;
+  const storageMode = getMediaStorageMode();
   try {
     if (parsed.data.type !== "written") {
       const file = formData.get("media");
-      if (!(file instanceof File)) return Response.json({ error: "Choose a file for this memory." }, { status: 400 });
-      if (!mediaNameMatches(parsed.data.type, file.type, file.name)) {
-        return Response.json({ error: "The file name or extension does not match the selected memory type." }, { status: 400 });
+      if (storageMode === "vercel-blob") {
+        if (file instanceof File && file.size > 0) {
+          return Response.json({ error: "Upload the file directly to private storage before saving this memory." }, { status: 400 });
+        }
+        const pathname = String(formData.get("mediaPath") ?? "");
+        const mime = String(formData.get("mediaMime") ?? "");
+        if (!isPrivateMediaUploadPath(pathname, user.id, "memories") || !mediaNameMatches(parsed.data.type, mime, pathname)) {
+          return Response.json({ error: "The uploaded file path or type does not match this memory." }, { status: 400 });
+        }
+        const verified = await verifyPrivateBlobUpload(pathname, user.id, "memories", mime, MEMORY_LIMITS[parsed.data.type]);
+        if (!verified) return Response.json({ error: "The uploaded file is missing or invalid. Please upload it again." }, { status: 400 });
+        media = { filename: verified.pathname, mime: verified.contentType };
+      } else {
+        if (formData.has("mediaPath")) {
+          return Response.json({ error: "A private storage path cannot be used with local uploads." }, { status: 400 });
+        }
+        if (!(file instanceof File)) return Response.json({ error: "Choose a file for this memory." }, { status: 400 });
+        if (!mediaNameMatches(parsed.data.type, file.type, file.name)) {
+          return Response.json({ error: "The file name or extension does not match the selected memory type." }, { status: 400 });
+        }
+        media = await savePrivateMemoryFile(parsed.data.type, file);
       }
-      media = await savePrivateMemoryFile(parsed.data.type, file);
     }
 
     const memory = await prisma.memory.create({
@@ -72,11 +93,16 @@ export async function POST(request: Request) {
         mediaMime: media?.mime ?? null,
       },
     });
+    mediaAttached = true;
 
     revalidatePath("/", "layout");
     return Response.json({ id: memory.id }, { status: 201 });
   } catch (error) {
-    if (typeof media !== "undefined" && media) await deletePrivateMemoryFile(media.filename);
+    if (media && !mediaAttached) {
+      await deletePrivateMemoryFile(media.filename, user.id).catch((cleanupError: unknown) => {
+        console.error("Could not remove an unassigned memory upload.", cleanupError);
+      });
+    }
     return Response.json({ error: error instanceof Error ? error.message : "We could not save this memory." }, { status: 400 });
   }
 }

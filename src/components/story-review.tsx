@@ -9,6 +9,8 @@ import { STORY_VOICE_OPTIONS, isStoryNarrationSpeaker, type StoryNarrationSpeake
 
 type StoryReviewProps = {
   childId: string;
+  userId: string;
+  storageMode: "local" | "vercel-blob";
   childName: string;
   photos: Array<{ id: string; title: string }>;
   story: {
@@ -22,7 +24,7 @@ type StoryReviewProps = {
   };
 };
 
-export function StoryReview({ story, childId, childName, photos }: StoryReviewProps) {
+export function StoryReview({ story, childId, userId, storageMode, childName, photos }: StoryReviewProps) {
   const isApprovedInitially = story.draftStatus === "approved";
   const [title, setTitle] = useState(story.title);
   const [body, setBody] = useState(story.body);
@@ -119,7 +121,7 @@ export function StoryReview({ story, childId, childName, photos }: StoryReviewPr
             </div>
             {narrationReady ? <audio key={audioVersion} className="story-audio-player" src={`/api/ai/story-audio/${story.id}${audioVersion ? `?v=${audioVersion}` : ""}`} controls preload="metadata" /> : null}
           </div>
-          <StoryVideoMaker key={`${story.id}-${narrationReady}`} storyId={story.id} childId={childId} childName={childName} title={title} body={body} photos={photos} hasNarration={narrationReady} />
+          <StoryVideoMaker key={`${story.id}-${narrationReady}`} storyId={story.id} childId={childId} userId={userId} storageMode={storageMode} childName={childName} title={title} body={body} photos={photos} hasNarration={narrationReady} />
         </>
       ) : null}
     </section>

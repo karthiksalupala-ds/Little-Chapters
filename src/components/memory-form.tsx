@@ -6,11 +6,15 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FileAudio, FileVideo, Image as ImageIcon, Mic, Square, Upload } from "lucide-react";
 
 import { AiAssistedInput, AiAssistedTextarea } from "@/components/ai-assisted-textarea";
+import { deleteUnattachedPrivateMedia, uploadPrivateMedia } from "@/lib/blob-upload";
+import { mediaExtension, type MemoryMediaType } from "@/lib/media-rules";
 
 type MemoryFormProps = {
   profiles: Array<{ id: string; name: string }>;
   defaultChildId?: string;
   milestones: Array<{ id: string; title: string }>;
+  userId: string;
+  storageMode: "local" | "vercel-blob";
 };
 
 const memoryTypes = [
@@ -26,7 +30,7 @@ function formatRecordingTime(seconds: number) {
   return `${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
 }
 
-export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormProps) {
+export function MemoryForm({ profiles, defaultChildId, milestones, userId, storageMode }: MemoryFormProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -205,7 +209,7 @@ export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormP
     }
   }
 
-  function submitMemory(event: FormEvent<HTMLFormElement>) {
+  async function submitMemory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isRecording || isStartingRecording) {
       setError("Stop the recording before saving this memory.");
@@ -217,6 +221,32 @@ export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormP
 
     const form = event.currentTarget;
     const formData = new FormData(form);
+    if (storageMode === "vercel-blob" && type !== "written") {
+      const file = formData.get("media");
+      const extension = file instanceof File ? mediaExtension(type as MemoryMediaType, file.type) : null;
+      if (!(file instanceof File) || file.size === 0 || !extension) {
+        setUploading(false);
+        setError("Choose a supported file for this memory.");
+        return;
+      }
+      try {
+        const pathname = `users/${userId}/memories/${crypto.randomUUID()}.${extension}`;
+        const blob = await uploadPrivateMedia(pathname, file, {
+          purpose: "memory",
+          childId,
+          type,
+          mime: file.type,
+        }, setProgress);
+        formData.delete("media");
+        formData.set("mediaPath", blob.pathname);
+        formData.set("mediaMime", blob.contentType);
+      } catch (caught) {
+        setUploading(false);
+        setError(caught instanceof Error ? caught.message : "The file could not be uploaded. Please try again.");
+        return;
+      }
+    }
+
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/memories");
     xhr.upload.addEventListener("progress", (progressEvent) => {
@@ -231,6 +261,12 @@ export function MemoryForm({ profiles, defaultChildId, milestones }: MemoryFormP
         router.refresh();
       } else {
         setError(response.error ?? "We could not save this memory.");
+        const uploadedPath = formData.get("mediaPath");
+        if (typeof uploadedPath === "string" && uploadedPath) {
+          void deleteUnattachedPrivateMedia(uploadedPath).catch((cleanupError: unknown) => {
+            console.error("Could not clean up an unsaved memory upload.", cleanupError);
+          });
+        }
       }
     });
     xhr.addEventListener("error", () => {

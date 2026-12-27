@@ -66,7 +66,12 @@ export async function deleteMemory(memoryId: string) {
   if (!memory) redirect("/memories");
 
   await prisma.memory.delete({ where: { id: memory.id } });
-  await deletePrivateMemoryFile(memory.mediaPath);
+  try {
+    await deletePrivateMemoryFile(memory.mediaPath, user.id);
+  } catch (error) {
+    console.error("Could not remove deleted memory media from private storage.", error);
+    throw new Error("The memory was deleted, but its private media could not be removed.");
+  }
 
   revalidatePath("/", "layout");
   redirect("/memories");

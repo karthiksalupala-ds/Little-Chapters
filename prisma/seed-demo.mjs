@@ -1,7 +1,9 @@
 import bcrypt from "bcryptjs";
+import { put } from "@vercel/blob";
 import { PrismaClient } from "@prisma/client";
-import { copyFile, mkdir } from "node:fs/promises";
+import { copyFile, mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 
 const prisma = new PrismaClient();
 const root = process.cwd();
@@ -13,13 +15,33 @@ function date(value) {
   return new Date(`${value}T12:00:00.000Z`);
 }
 
-async function copyDemoAsset(source, target, directory) {
-  await copyFile(path.join(root, source), path.join(directory, target));
+async function copyDemoAsset(source, target, category, userId) {
+  const sourcePath = path.join(root, source);
+  if (process.env.MEDIA_STORAGE_DRIVER === "vercel-blob") {
+    const extension = path.extname(target).toLowerCase();
+    const contentTypes = {
+      ".jpg": "image/jpeg",
+      ".mp4": "video/mp4",
+    };
+    const contentType = contentTypes[extension];
+    if (!contentType) throw new Error(`Unsupported demo asset type: ${extension}`);
+    const pathname = `users/${userId}/${category}/${randomUUID()}${extension}`;
+    const blob = await put(pathname, await readFile(sourcePath), { access: "private", contentType });
+    return blob.pathname;
+  }
+
+  const directory = path.join(root, "storage", category);
+  await mkdir(directory, { recursive: true });
+  await copyFile(sourcePath, path.join(directory, target));
+  return target;
 }
 
 async function seedDemo() {
   if (process.env.DEMO_SEED_ENABLED !== "true") {
     throw new Error("Demo seed blocked. Set DEMO_SEED_ENABLED=true only for a dedicated demo database.");
+  }
+  if (process.env.VERCEL === "1" && process.env.MEDIA_STORAGE_DRIVER !== "vercel-blob") {
+    throw new Error("Vercel demo seeding requires MEDIA_STORAGE_DRIVER=vercel-blob.");
   }
 
   const passwordHash = await bcrypt.hash(demoPassword, 12);
@@ -31,8 +53,10 @@ async function seedDemo() {
 
   const memoryDirectory = path.join(root, "storage", "memories");
   const childDirectory = path.join(root, "storage", "children");
-  await Promise.all([mkdir(memoryDirectory, { recursive: true }), mkdir(childDirectory, { recursive: true })]);
-  await copyDemoAsset("public/images/demo/demo-family-05.jpg", "demo-mira-profile.jpg", childDirectory);
+  if (process.env.MEDIA_STORAGE_DRIVER !== "vercel-blob") {
+    await Promise.all([mkdir(memoryDirectory, { recursive: true }), mkdir(childDirectory, { recursive: true })]);
+  }
+  const profilePhotoPath = await copyDemoAsset("public/images/demo/demo-family-05.jpg", "demo-mira-profile.jpg", "children", user.id);
 
   await prisma.child.upsert({
     where: { id: demoChildId },
@@ -40,7 +64,7 @@ async function seedDemo() {
       ownerId: user.id,
       name: "Mira",
       dateOfBirth: date("2023-06-08"),
-      photoPath: "demo-mira-profile.jpg",
+      photoPath: profilePhotoPath,
       notes: "Fictional sample profile for the hackathon walkthrough. No real child or family details.",
     },
     create: {
@@ -48,7 +72,7 @@ async function seedDemo() {
       ownerId: user.id,
       name: "Mira",
       dateOfBirth: date("2023-06-08"),
-      photoPath: "demo-mira-profile.jpg",
+      photoPath: profilePhotoPath,
       notes: "Fictional sample profile for the hackathon walkthrough. No real child or family details.",
     },
   });
@@ -264,9 +288,12 @@ async function seedDemo() {
 
   for (const memory of memories) {
     const { id, asset, ...data } = memory;
-    if (asset) await copyDemoAsset(asset, data.mediaPath, memoryDirectory);
+    const mediaPath = asset
+      ? await copyDemoAsset(asset, data.mediaPath, "memories", user.id)
+      : data.mediaPath;
     const serialized = {
       ...data,
+      mediaPath,
       childId: demoChildId,
       createdById: user.id,
       tags: JSON.stringify(data.tags),

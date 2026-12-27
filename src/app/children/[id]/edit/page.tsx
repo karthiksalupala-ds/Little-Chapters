@@ -7,6 +7,7 @@ import { ChildProfileForm } from "@/components/child-profile-form";
 import { requireUser } from "@/lib/auth";
 import { updateChildProfile } from "@/lib/child-actions";
 import { prisma } from "@/lib/prisma";
+import { getMediaStorageMode } from "@/lib/vercel-blob-storage";
 
 export const instant = false;
 
@@ -29,6 +30,8 @@ export default async function EditChildProfilePage({ params, searchParams }: Edi
           action={updateAction}
           error={error}
           submitLabel="Save changes"
+          userId={user.id}
+          storageMode={getMediaStorageMode()}
           childId={child.id}
           values={{
             name: child.name,

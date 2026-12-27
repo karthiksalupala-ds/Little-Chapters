@@ -7,6 +7,7 @@ import { StoryReview } from "@/components/story-review";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_STORY_NARRATION_SPEAKER, isStoryNarrationSpeaker } from "@/lib/story-voices";
+import { getMediaStorageMode } from "@/lib/vercel-blob-storage";
 
 export const instant = false;
 
@@ -53,6 +54,8 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ st
       </section>
       <StoryReview
         childId={story.childId}
+        userId={user.id}
+        storageMode={getMediaStorageMode()}
         childName={story.child.name}
         photos={memories.filter((memory) => memory.type === "photo" && Boolean(memory.mediaPath)).map(({ id, title }) => ({ id, title }))}
         story={{

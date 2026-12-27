@@ -7,11 +7,16 @@ import Link from "next/link";
 import { Download, Film, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+import { deleteUnattachedPrivateMedia, uploadPrivateMedia } from "@/lib/blob-upload";
+import { mediaExtension } from "@/lib/media-rules";
+
 type StoryPhoto = { id: string; title: string };
 
 type StoryVideoMakerProps = {
   storyId: string;
   childId: string;
+  userId: string;
+  storageMode: "local" | "vercel-blob";
   childName: string;
   title: string;
   body: string;
@@ -257,7 +262,7 @@ async function createStoryVideo(
   });
 }
 
-export function StoryVideoMaker({ storyId, childId, childName, title, body, photos, hasNarration }: StoryVideoMakerProps) {
+export function StoryVideoMaker({ storyId, childId, userId, storageMode, childName, title, body, photos, hasNarration }: StoryVideoMakerProps) {
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoUrlRef = useRef("");
@@ -305,6 +310,8 @@ export function StoryVideoMaker({ storyId, childId, childName, title, body, phot
     if (!video || saving) return;
     setSaving(true);
     setError("");
+    let uploadedPath: string | null = null;
+    let responseReceived = false;
     try {
       const formData = new FormData();
       formData.append("childId", childId);
@@ -313,14 +320,36 @@ export function StoryVideoMaker({ storyId, childId, childName, title, body, phot
       formData.append("body", body);
       formData.append("capturedAt", new Date().toISOString().slice(0, 10));
       formData.append("tags", "birthday story, story video");
-      formData.append("media", new File([video.blob], `little-chapters-story-${Date.now()}.webm`, { type: "video/webm" }));
+      const file = new File([video.blob], `little-chapters-story-${Date.now()}.webm`, { type: "video/webm" });
+      if (storageMode === "vercel-blob") {
+        const extension = mediaExtension("video", file.type);
+        if (!extension) throw new Error("The generated video format is not supported.");
+        const pathname = `users/${userId}/memories/${crypto.randomUUID()}.${extension}`;
+        const blob = await uploadPrivateMedia(pathname, file, {
+          purpose: "memory",
+          childId,
+          type: "video",
+          mime: file.type,
+        });
+        formData.set("mediaPath", blob.pathname);
+        formData.set("mediaMime", blob.contentType);
+        uploadedPath = blob.pathname;
+      } else {
+        formData.append("media", file);
+      }
 
       const response = await fetch("/api/memories", { method: "POST", body: formData });
+      responseReceived = true;
       const result = await response.json().catch(() => null) as { id?: string; error?: string } | null;
       if (!response.ok || !result?.id) throw new Error(result?.error ?? "The video could not be saved to your timeline.");
       setSavedMemoryId(result.id);
       router.refresh();
     } catch (caught) {
+      if (uploadedPath && responseReceived) {
+        await deleteUnattachedPrivateMedia(uploadedPath).catch((cleanupError: unknown) => {
+          console.error("Could not clean up an unsaved story video.", cleanupError);
+        });
+      }
       setError(caught instanceof Error ? caught.message : "The video could not be saved to your timeline.");
     } finally {
       setSaving(false);

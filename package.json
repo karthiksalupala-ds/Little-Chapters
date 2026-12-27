@@ -2,18 +2,26 @@
   "name": "little-chapters-scaffold",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "prisma": {
     "seed": "node prisma/seed-demo.mjs"
   },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:vercel": "node scripts/check-prisma-schema-parity.mjs && prisma generate --schema prisma/postgres/schema.prisma && next build",
     "start": "next start",
     "lint": "eslint",
     "db:migrate:deploy": "prisma migrate deploy",
-    "demo:seed": "prisma db seed"
+    "db:migrate:deploy:postgres": "prisma migrate deploy --schema prisma/postgres/schema.prisma",
+    "db:validate:postgres": "prisma validate --schema prisma/postgres/schema.prisma",
+    "demo:seed": "prisma db seed",
+    "demo:seed:postgres": "node scripts/seed-postgres-demo.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
     "@prisma/client": "6.19.1",
     "bcryptjs": "^3.0.3",
     "jose": "^6.3.1",

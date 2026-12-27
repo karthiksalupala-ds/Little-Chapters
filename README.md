@@ -10,7 +10,7 @@
 [![React](https://img.shields.io/badge/React-19.3.1-173B31?logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-173B31?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Prisma](https://img.shields.io/badge/Prisma-6.19.1-173B31?logo=prisma&logoColor=white)](https://www.prisma.io/)
-[![SQLite](https://img.shields.io/badge/Database-SQLite-173B31?logo=sqlite&logoColor=white)](https://sqlite.org/)
+[![Database](https://img.shields.io/badge/Database-SQLite%20%2F%20PostgreSQL-173B31?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Status](https://img.shields.io/badge/Status-Active%20Development-EABAA1?color=EABAA1&labelColor=173B31)](#project-status)
 
 **A private, AI-assisted family memory companion for photographs, voice notes, written stories and childhood milestones.**
@@ -31,9 +31,10 @@ The product is intentionally designed as a quiet family archive, not a social
 network or a generic photo-management dashboard.
 
 > [!NOTE]
-> This repository currently uses local SQLite and filesystem storage. It is
-> not ready for a serverless deployment until its database and private media
-> are moved to persistent managed services.
+> Local development uses SQLite and filesystem storage. A separate PostgreSQL
+> schema and private Vercel Blob adapter are provided for Vercel; the managed
+> database, Blob store, environment variables and deployment still need to be
+> configured for your project.
 
 ---
 
@@ -97,9 +98,8 @@ network or a generic photo-management dashboard.
 ### Planned
 
 - Family invitations and contributor permissions
-- Persistent cloud object storage
-- Managed production database
-- Deployment and export/data controls
+- Privacy and data export controls
+- Production infrastructure provisioning and operational monitoring
 
 ---
 
@@ -126,7 +126,7 @@ network or a generic photo-management dashboard.
 | Language | TypeScript 5 |
 | UI | React 19, Motion, Lucide |
 | Styling | Tailwind CSS 4 and shared global CSS |
-| Database | Prisma 6.19.1 with SQLite |
+| Database | Prisma 6.19.1 with SQLite locally and PostgreSQL on Vercel |
 | Authentication | jose signed cookies and bcryptjs |
 | Validation | Zod |
 | AI | Official `sarvamai` SDK |
@@ -145,7 +145,7 @@ flowchart LR
     Children --> Memories[Memories]
     Timeline --> Memories
     Memories --> Stories
-    Memories --> PrivateMedia[Private Local Media]
+    Memories --> PrivateMedia[Private Local or Vercel Blob Media]
     Memories --> AI[Server-only Sarvam Routes]
     Stories --> Video[In-browser Photo Video]
     Video --> PrivateMedia
@@ -153,7 +153,7 @@ flowchart LR
     AI --> Saaras[Saaras v4]
     AI --> Sarvam[Sarvam 105B]
     AI --> Bulbul[Bulbul v4 Flash]
-    Bulbul --> PrivateAudio[Private Generated Audio]
+    Bulbul --> PrivateAudio[Private Generated Audio Storage]
 ```
 
 ### Main routes
@@ -208,22 +208,22 @@ For exact endpoint requirements, use:
 
 ```text
 Database metadata
-  Prisma -> SQLite
+  Local: Prisma -> SQLite
+  Vercel: Prisma -> PostgreSQL
 
 Private family media
-  storage/memories/
-  storage/children/
-  storage/stories/
+  Local: storage/memories/, storage/children/, storage/stories/
+  Vercel: private Vercel Blob objects
 
 Public access
   No direct URLs
-  Ownership-checked API routes only
+  Authenticated ownership-checked routes issue 60-second private media URLs
 ```
 
-SQLite and private media currently live on the local filesystem. Serverless
-hosts do not preserve those files across invocations or deployments. A public
-deployment needs a managed database and private object storage, or a host with
-a persistent disk.
+Large media uploads go directly from the browser to private Blob storage using
+short-lived, path-scoped upload grants. The application checks the signed-in
+user's child ownership and verifies uploaded object metadata before saving its
+path in PostgreSQL. Local development continues to use the existing filesystem.
 
 ---
 
@@ -231,7 +231,7 @@ a persistent disk.
 
 ### Requirements
 
-- Node.js 20+
+- Node.js 22+
 - npm
 
 ### Install
@@ -297,12 +297,45 @@ containing real family data.
 
 ### Deployment requirements
 
-The current app must not be deployed to a serverless host unchanged: SQLite
-and uploaded media are local files and would not persist reliably. Before
-launch, migrate the database to managed persistence and store private media in
-durable object storage while keeping ownership-checked access. The hackathon
-demo account is public and should only be seeded into a dedicated fictional
-demo environment.
+#### Vercel setup
+
+1. Create a managed PostgreSQL database. Set `DATABASE_URL` to its pooled
+   runtime connection string and `DIRECT_URL` to a direct connection string
+   that supports Prisma migrations. Keep both values server-only.
+2. Create a **private** Vercel Blob store and connect it to this Vercel project
+   for Production (and Preview if needed). The connection supplies the Blob
+   store ID, OIDC credentials and webhook public key.
+3. Set `MEDIA_STORAGE_DRIVER=vercel-blob`, a unique production `AUTH_SECRET`,
+   and `SARVAM_API_KEY` if AI features are enabled. Do not use `NEXT_PUBLIC_`
+   for any of these values.
+4. Apply the PostgreSQL migrations explicitly before deploying:
+
+   ```powershell
+   npm.cmd run db:migrate:deploy:postgres
+   ```
+
+   The command uses `DIRECT_URL`; configure both database URLs in the shell or
+   `.env` first. Vercel builds do **not** modify the production database.
+5. Import the repository into Vercel. [`vercel.json`](./vercel.json) selects
+   `npm run build:vercel`, which checks schema parity, generates the PostgreSQL
+   Prisma client, then builds Next.js. Set the Vercel Node.js runtime to 22.
+
+The PostgreSQL schema is kept alongside the local SQLite schema. The Vercel
+build fails if their models drift. Existing SQLite records and files are not
+copied by a schema migration; move data and media separately if they need to be
+preserved. Demo seeding remains opt-in and must only target a dedicated
+fictional-data database:
+
+```powershell
+$env:DEMO_SEED_ENABLED = "true"
+npm.cmd run demo:seed:postgres
+Remove-Item Env:DEMO_SEED_ENABLED
+```
+
+For this command, set `DATABASE_URL` to the dedicated PostgreSQL database,
+`MEDIA_STORAGE_DRIVER=vercel-blob`, and connect the private Blob store. The
+script restores the local SQLite Prisma client after seeding. The demo account
+is public and must never be seeded into a database containing real family data.
 
 ---
 
@@ -337,9 +370,8 @@ npm.cmd run build
 - [ ] Family invitations and roles
 - [ ] Contributor memory approval
 - [ ] Privacy and data export controls
-- [ ] Persistent object storage
-- [ ] Managed production database
-- [ ] Scalable production hosting, monitoring and observability
+- [ ] Provisioned production infrastructure and deployment
+- [ ] Production monitoring and observability
 
 ---
 
