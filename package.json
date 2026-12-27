@@ -9,6 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "start:production": "npm run db:migrate:deploy && node prisma/seed-demo-if-empty.mjs && npm run start",
     "lint": "eslint",
     "db:migrate:deploy": "prisma migrate deploy",
     "demo:seed": "prisma db seed"
