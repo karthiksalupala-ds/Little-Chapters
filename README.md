@@ -299,9 +299,10 @@ containing real family data.
 
 #### Vercel setup
 
-1. Create a managed PostgreSQL database. Set `DATABASE_URL1` to its pooled
-   runtime connection string and `DIRECT_URL` to a direct connection string
-   that supports Prisma migrations. Keep both values server-only.
+1. Create a managed PostgreSQL database. Set `DATABASE_URL_POOLED` to its
+   pooled runtime connection string and `DATABASE_URL` to a direct connection
+   string for the same database that supports Prisma migrations. Keep both
+   values server-only.
 2. Create a **private** Vercel Blob store and connect it to this Vercel project
    for Production (and Preview if needed). The connection supplies the Blob
    store ID, OIDC credentials and webhook public key.
@@ -314,7 +315,7 @@ containing real family data.
    npm.cmd run db:migrate:deploy:postgres
    ```
 
-   The command uses `DIRECT_URL`; configure both database URLs in the shell or
+   The command uses `DATABASE_URL`; configure both database URLs in the shell or
    `.env` first. Vercel builds do **not** modify the production database.
 5. Import the repository into Vercel. [`vercel.json`](./vercel.json) selects
    `npm run build:vercel`, which checks schema parity, generates the PostgreSQL
@@ -332,10 +333,11 @@ npm.cmd run demo:seed:postgres
 Remove-Item Env:DEMO_SEED_ENABLED
 ```
 
-For this command, set `DATABASE_URL1` to the dedicated PostgreSQL database,
-`MEDIA_STORAGE_DRIVER=vercel-blob`, and connect the private Blob store. The
-script restores the local SQLite Prisma client after seeding. The demo account
-is public and must never be seeded into a database containing real family data.
+For this command, set `DATABASE_URL_POOLED` and `DATABASE_URL` to the dedicated
+PostgreSQL database, `MEDIA_STORAGE_DRIVER=vercel-blob`, and connect the private
+Blob store. The script restores the local SQLite Prisma client after seeding.
+The demo account is public and must never be seeded into a database containing
+real family data.
 
 ---
 
