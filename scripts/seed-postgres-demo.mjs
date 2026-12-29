@@ -16,8 +16,8 @@ function runPrisma(args, env = process.env) {
 if (process.env.DEMO_SEED_ENABLED !== "true") {
   throw new Error("Demo seed blocked. Set DEMO_SEED_ENABLED=true only for a dedicated demo database.");
 }
-if (!/^postgres(?:ql)?:\/\//i.test(process.env.DATABASE_URL ?? "")) {
-  throw new Error("PostgreSQL demo seeding requires DATABASE_URL to point to a dedicated PostgreSQL database.");
+if (!/^postgres(?:ql)?:\/\//i.test(process.env.DATABASE_URL1 ?? "")) {
+  throw new Error("PostgreSQL demo seeding requires DATABASE_URL1 to point to a dedicated PostgreSQL database.");
 }
 
 let seedError;
@@ -31,7 +31,7 @@ try {
   try {
     runPrisma(["generate", "--schema", "prisma/schema.prisma"], {
       ...process.env,
-      DATABASE_URL: "file:./demo.db",
+      DATABASE_URL1: "file:./demo.db",
     });
   } catch (error) {
     restoreError = error;

@@ -247,7 +247,7 @@ Copy-Item .env.example .env
 ```
 
 ```env
-DATABASE_URL="file:./demo.db"
+DATABASE_URL1="file:./demo.db"
 AUTH_SECRET="replace-with-a-long-random-string"
 SARVAM_API_KEY=""
 ```
@@ -299,7 +299,7 @@ containing real family data.
 
 #### Vercel setup
 
-1. Create a managed PostgreSQL database. Set `DATABASE_URL` to its pooled
+1. Create a managed PostgreSQL database. Set `DATABASE_URL1` to its pooled
    runtime connection string and `DIRECT_URL` to a direct connection string
    that supports Prisma migrations. Keep both values server-only.
 2. Create a **private** Vercel Blob store and connect it to this Vercel project
@@ -332,7 +332,7 @@ npm.cmd run demo:seed:postgres
 Remove-Item Env:DEMO_SEED_ENABLED
 ```
 
-For this command, set `DATABASE_URL` to the dedicated PostgreSQL database,
+For this command, set `DATABASE_URL1` to the dedicated PostgreSQL database,
 `MEDIA_STORAGE_DRIVER=vercel-blob`, and connect the private Blob store. The
 script restores the local SQLite Prisma client after seeding. The demo account
 is public and must never be seeded into a database containing real family data.
