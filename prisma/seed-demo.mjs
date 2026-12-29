@@ -339,8 +339,6 @@ async function seedDemo() {
   });
 
   console.log("Hackathon demo data is ready.");
-  console.log(`Login: ${demoEmail}`);
-  console.log(`Password: ${demoPassword}`);
   console.log(`${memories.length} memories, ${milestones.length} milestones, and one parent-review story draft were added.`);
 }
 
